@@ -7,7 +7,9 @@ import Skills from './components/Skills';
 import Projects from './components/Projects';
 import Contact from './components/Contact';
 import ThreeBackground from './components/ThreeBackground';
+import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { startSmoothScroll, stopSmoothScroll } from './utils/smoothScroll';
 import { candyMessages } from './buddy/messages';
 
 // the little 3D helper (Candy) is loaded after the page itself
@@ -42,6 +44,21 @@ function App() {
         ScrollTrigger.refresh();
       }, 100);
     }
+  }, [showSplash]);
+
+  // smooth, eased scrolling (driven by GSAP's ticker so it stays in step with ScrollTrigger)
+  useEffect(() => {
+    if (showSplash) return;
+    const lenis = startSmoothScroll();
+    if (!lenis) return;
+    lenis.on('scroll', ScrollTrigger.update);
+    const tick = (time: number) => lenis.raf(time * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    return () => {
+      gsap.ticker.remove(tick);
+      stopSmoothScroll();
+    };
   }, [showSplash]);
 
   useEffect(() => {

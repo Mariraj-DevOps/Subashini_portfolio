@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
+import { scrollToElement } from '../utils/smoothScroll';
 
 // Register GSAP plugins
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
@@ -631,10 +632,7 @@ const Navigation: React.FC<NavigationProps> = ({ currentSection, setCurrentSecti
       isScrollingRef.current = true;
 
       window.dispatchEvent(new CustomEvent('buddy-nav', { detail: element.id })); // the 3D helper follows
-      element.scrollIntoView({
-        behavior: 'auto',
-        block: 'start',
-      });
+      scrollToElement(element);
 
       if (scrollTimeoutRef.current) {
         clearTimeout(scrollTimeoutRef.current);

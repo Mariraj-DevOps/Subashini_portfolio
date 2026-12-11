@@ -5,6 +5,7 @@ import { User, Briefcase, GraduationCap, Heart, Sparkles, Zap } from "lucide-rea
 // ✅ VITE-SAFE IMAGE IMPORT (NO 404 ON VERCEL)
 import aboutPic from "../assets/img/aboutpic1.webp";
 import SubaResume from "../assets/resume/Suba Resume.pdf";
+import { scrollToElement } from '../utils/smoothScroll';
 
 interface AboutProps {
   currentSection: string;
@@ -390,7 +391,7 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
                       setCurrentSection('contact');
                     }
                     window.dispatchEvent(new CustomEvent('buddy-nav', { detail: element.id })); // the 3D helper follows
-                    element.scrollIntoView({ behavior: 'auto' });
+                    scrollToElement(element);
                   }
                 }}
                 className={`group relative ${isMobile ? 'bg-white/10' : 'bg-white/5 backdrop-blur-md'} border border-white/20 text-white px-8 py-3 rounded-full font-medium text-center transition-all duration-300 hover:bg-white/10 hover:border-purple-400/50 overflow-hidden`}

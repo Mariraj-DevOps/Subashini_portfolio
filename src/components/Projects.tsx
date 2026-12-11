@@ -328,6 +328,7 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        data-lenis-prevent
         className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md hide-scrollbar-mobile"
         onClick={handleBackdropClick}
         style={{ cursor: 'pointer', touchAction: 'none' }}

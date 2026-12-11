@@ -88,39 +88,54 @@ const NeuralBackground: React.FC = () => {
     }
   }, []);
 
+  // Lines are grouped into a few strength levels and each level is drawn as one path,
+  // instead of a separate stroke per pair (hundreds per frame before).
+  const LEVELS = 5;
   const connect = useCallback((ctx: CanvasRenderingContext2D) => {
-    let opacity = 1;
     const particles = particlesRef.current;
+    const maxD2 = connectionDistance * connectionDistance;
+    const buckets: number[][] = Array.from({ length: LEVELS }, () => []);
     for (let a = 0; a < particles.length; a++) {
-      for (let b = a; b < particles.length; b++) {
-        let dx = particles[a].x - particles[b].x;
-        let dy = particles[a].y - particles[b].y;
-        let distance = Math.sqrt(dx * dx + dy * dy);
-
-        if (distance < connectionDistance) {
-          opacity = 1 - (distance / connectionDistance);
-          ctx.strokeStyle = 'rgba(184, 41, 255, ' + opacity * 0.5 + ')'; // Purple lines
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(particles[a].x, particles[a].y);
-          ctx.lineTo(particles[b].x, particles[b].y);
-          ctx.stroke();
+      const pa = particles[a];
+      for (let b = a + 1; b < particles.length; b++) {
+        const pb = particles[b];
+        const dx = pa.x - pb.x;
+        const dy = pa.y - pb.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < maxD2) {
+          const strength = 1 - Math.sqrt(d2) / connectionDistance;
+          const lvl = Math.min(LEVELS - 1, Math.floor(strength * LEVELS));
+          buckets[lvl].push(pa.x, pa.y, pb.x, pb.y);
         }
       }
+    }
+    ctx.lineWidth = 1;
+    for (let lvl = 0; lvl < LEVELS; lvl++) {
+      const list = buckets[lvl];
+      if (!list.length) continue;
+      ctx.strokeStyle = `rgba(184, 41, 255, ${(((lvl + 0.5) / LEVELS) * 0.5).toFixed(3)})`; // purple lines
+      ctx.beginPath();
+      for (let i = 0; i < list.length; i += 4) {
+        ctx.moveTo(list[i], list[i + 1]);
+        ctx.lineTo(list[i + 2], list[i + 3]);
+      }
+      ctx.stroke();
+    }
 
-      // Connect to mouse
-      if (mouse.current.x !== null && mouse.current.y !== null) {
-        let dx = particles[a].x - mouse.current.x;
-        let dy = particles[a].y - mouse.current.y;
-        let distance = Math.sqrt(dx * dx + dy * dy);
-
-        if (distance < mouseDistance) {
-          opacity = 1 - (distance / mouseDistance);
-          ctx.strokeStyle = 'rgba(112, 0, 255, ' + opacity + ')'; // Electric Purple mouse lines
-          ctx.lineWidth = 1.5;
+    // lines to the mouse
+    const mx = mouse.current.x;
+    const my = mouse.current.y;
+    if (mx !== null && my !== null) {
+      ctx.lineWidth = 1.5;
+      for (let a = 0; a < particles.length; a++) {
+        const dx = particles[a].x - mx;
+        const dy = particles[a].y - my;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < mouseDistance * mouseDistance) {
+          ctx.strokeStyle = `rgba(112, 0, 255, ${1 - Math.sqrt(d2) / mouseDistance})`; // electric purple
           ctx.beginPath();
           ctx.moveTo(particles[a].x, particles[a].y);
-          ctx.lineTo(mouse.current.x, mouse.current.y);
+          ctx.lineTo(mx, my);
           ctx.stroke();
         }
       }
@@ -152,10 +167,25 @@ const NeuralBackground: React.FC = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    widthRef.current = window.innerWidth;
-    heightRef.current = window.innerHeight;
-    canvas.width = widthRef.current;
-    canvas.height = heightRef.current;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    // On phones the address bar showing / hiding while scrolling changes only the height:
+    // keep the particles (and avoid rebuilding everything mid-scroll) unless the width changed
+    // or the height grew a lot.
+    const widthChanged = w !== widthRef.current;
+    if (!widthChanged && canvas.width && Math.abs(h - heightRef.current) < 160) {
+      if (h > heightRef.current) {
+        heightRef.current = h;
+        canvas.height = h;
+        canvas.style.height = `${h}px`;
+      }
+      return;
+    }
+    widthRef.current = w;
+    heightRef.current = h;
+    canvas.width = w;
+    canvas.height = h;
+    canvas.style.height = `${h}px`; // drawn 1:1, never stretched when the visible height changes
     initParticles();
   }, [initParticles]);
 

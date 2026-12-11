@@ -3,6 +3,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Mail, FolderKanban } from 'lucide-react';
 import heroPic from "../assets/img/heropic2.webp";
+import { scrollToElement } from '../utils/smoothScroll';
 
 // Register ScrollTrigger plugin
 gsap.registerPlugin(ScrollTrigger);
@@ -429,7 +430,7 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
                       setCurrentSection('projects');
                     }
                     window.dispatchEvent(new CustomEvent('buddy-nav', { detail: element.id })); // the 3D helper follows
-                    element.scrollIntoView({ behavior: 'auto' });
+                    scrollToElement(element);
                   }
                 }}
               >
@@ -456,7 +457,7 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
                         setCurrentSection('contact');
                       }
                       window.dispatchEvent(new CustomEvent('buddy-nav', { detail: element.id })); // the 3D helper follows
-                      element.scrollIntoView({ behavior: 'auto' });
+                      scrollToElement(element);
                     }
                   }}
                 >
