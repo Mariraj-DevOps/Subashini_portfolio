@@ -72,6 +72,7 @@ const RIDES = {
 const ACTION_GAP = 2000
 // sitting on a heading / picture: how high the body sits inside its canvas (model units)
 const PERCH_ELEV = 0.24
+const SEAT_DROP = 0.06 // sit a touch into the ledge so there is no gap
 // peeking: how far past the edge the feet stand, and how far the body leans in (model units / radians)
 const PEEK_OUT = 0.28
 const PEEK_LEAN = 0.34
@@ -430,24 +431,70 @@ export default function Buddy({ who = 'mari', messages }) {
     const actionFor = (dir) => {
       const r = Math.random()
       const ride = st.rideLoaded ? 'ride' : 'run'
-      if (dir > 0) return r < 0.1 ? 'fall' : r < 0.2 ? 'run' : ride
+      if (dir > 0) {
+        // rare (10%), but every visit gets to see it once: the third trip down falls if none has yet
+        st.downActs = (st.downActs || 0) + 1
+        const fall = r < 0.1 || (!st.fell && st.downActs === 3)
+        if (fall) st.fell = true
+        return fall ? 'fall' : r < 0.2 ? 'run' : ride
+      }
       return r < 0.2 ? 'run' : ride
     }
 
     // ---------------------------------------------------------------- sitting on a heading or a picture
     // the top edge of the letters of a heading (not the whole block), or a marked spot on a picture
+    const measure = document.createElement('canvas').getContext('2d')
+    const range = document.createRange()
+    // the screen box of one character of a text node
+    const charRect = (node, i) => {
+      range.setStart(node, i)
+      range.setEnd(node, i + 1)
+      return range.getBoundingClientRect()
+    }
+    // how far the ink of a character reaches above the top of its box (the box is the font's full height)
+    const inkTop = (node, i, r) => {
+      const cs = getComputedStyle(node.parentElement)
+      measure.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
+      const m = measure.measureText(node.data[i])
+      const asc = m.fontBoundingBoxAscent || parseFloat(cs.fontSize) * 0.9
+      const desc = m.fontBoundingBoxDescent || parseFloat(cs.fontSize) * 0.25
+      const baseline = r.top + (r.height - (asc + desc)) / 2 + asc
+      return { top: baseline - (m.actualBoundingBoxAscent || asc * 0.7), ink: m.actualBoundingBoxAscent || 0 }
+    }
+    // where to sit: on top of one letter (the ink, not the line box), or a marked spot on a picture
     const perchSpot = (p) => {
       if (!p?.el?.isConnected) return null
       if (p.text) {
-        const range = document.createRange()
-        range.selectNodeContents(p.el)
-        const r = range.getBoundingClientRect()
+        if (!p.node?.isConnected) return null
+        const r = charRect(p.node, p.i)
         if (!r.width) return null
-        return { x: r.left + r.width * p.fx, y: r.top + r.height * (Number(p.el.dataset.buddyPerchText) || 0.2), r }
+        return { x: r.left + r.width / 2, y: inkTop(p.node, p.i, r).top, r }
       }
       const r = p.el.getBoundingClientRect()
       if (!r.width) return null
       return { x: r.left + r.width * p.fx, y: r.top + r.height * p.fy, r }
+    }
+    // a tall letter on the first line of a heading, away from its ends
+    const pickLetter = (el, okSpot) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      const chars = []
+      let firstTop = null
+      for (let n = walker.nextNode(); n && chars.length < 80; n = walker.nextNode()) {
+        for (let i = 0; i < n.data.length; i++) {
+          if (!/[A-Za-z0-9]/.test(n.data[i])) continue
+          const r = charRect(n, i)
+          if (!r.width) continue
+          if (firstTop === null) firstTop = r.top
+          if (Math.abs(r.top - firstTop) > r.height * 0.5) continue // first line only
+          const { top, ink } = inkTop(n, i, r)
+          chars.push({ node: n, i, x: r.left + r.width / 2, y: top, ink, w: r.width })
+        }
+      }
+      if (chars.length < 3) return null
+      const tall = Math.max(...chars.map((c) => c.ink))
+      const good = chars.filter((c, k) => c.ink >= tall * 0.9 && k > 0 && okSpot(c))
+      const pool = good.length ? good : chars.filter((c, k) => k > 0 && k < chars.length - 1 && okSpot(c))
+      return pool.length ? pick(pool) : null
     }
     const findPerch = () => {
       const vw = viewW()
@@ -466,9 +513,10 @@ export default function Buddy({ who = 'mari', messages }) {
           const p = { el, fx, fy, text: false }
           if (ok(perchSpot(p))) found.push(p)
         } else {
-          const p = { el, fx: 0.2 + Math.random() * 0.6, text: true }
-          const spot = perchSpot(p)
-          if (ok(spot) && spot.r.width > 110 && spot.r.height > 18) found.push(p)
+          const r = el.getBoundingClientRect()
+          if (r.bottom < 0 || r.top > vh || r.height < 18) continue
+          const c = pickLetter(el, ok)
+          if (c) found.push({ el, node: c.node, i: c.i, text: true })
         }
       }
       // not the same place twice in a row
@@ -483,17 +531,18 @@ export default function Buddy({ who = 'mari', messages }) {
       setAsking(false)
       st.lastPerchEl = p.el
       st.perch = p
-      // jump in from the nearer edge (or from where it stands), in an arc up onto the ledge
+      // walk in along the top of the letters (from the nearer edge, or from where it stands), then sit
       const visible = st.mode !== 'hidden' && st.out > 0.05
       if (!visible) {
         st.side = spot.x < vw / 2 ? 'left' : 'right'
         st.x = st.side === 'right' ? vw + 6 : -W - 6
-        st.y = spot.y - H + PERCH_ELEV * ppu + 0.9 * ppu
+        st.y = spot.y - H + 3
       }
+      const dx = Math.abs(spot.x - W / 2 - st.x)
       st.mode = 'act'
       st.t = 0
-      st.elev = PERCH_ELEV
-      st.act = { kind: 'perchIn', dur: 1.05, x0: st.x, y0: st.y }
+      st.angle = 0
+      st.act = { kind: 'perchIn', dur: 1e9, x0: st.x, y0: st.y, walkDur: Math.max(0.7, dx / (2.2 * ppu)) }
       say('')
     }
     // jump off the ledge out of the nearer edge of the screen
@@ -699,7 +748,7 @@ export default function Buddy({ who = 'mari', messages }) {
         if (!spot || spot.y < 70 || spot.y > vh - 30) leavePerch()
         else {
           st.x = spot.x - W / 2
-          st.y = spot.y - H + (PERCH_ELEV - 0.04) * ppu
+          st.y = spot.y - H + (PERCH_ELEV - SEAT_DROP) * ppu
           target = perchPose(REDUCED ? 0 : st.t)
           wantYaw = 0.12 * Math.sin(st.t * 0.6)
           if (st.t > 1.2 && st.t < 1.3 && !st.said) {
@@ -824,23 +873,37 @@ export default function Buddy({ who = 'mari', messages }) {
             say(pick(messages.dizzy || ['Ouch… so dizzy! 😵‍💫']))
           }
         } else if (a.kind === 'perchIn') {
-          // an arc from the edge (or from where it was) up onto the ledge
+          // walk along to the spot, then sit down on it
           const spot = perchSpot(st.perch)
           if (!spot) hideAfter(3)
           else {
             const x1 = spot.x - W / 2
-            const y1 = spot.y - H + (PERCH_ELEV - 0.04) * ppu
-            const u = ease(k)
-            st.x = lerp(a.x0, x1, u)
-            st.y = lerp(a.y0, y1, u) - Math.sin(Math.PI * k) * 1.1 * ppu
-            st.moveDir = x1 > a.x0 ? 1 : -1
-            wantYaw = st.moveDir * 0.6 * (1 - k)
-            target = k < 0.8 ? emotions.excited(0.25) : perchPose(0)
+            const yWalk = spot.y - H + 3 // feet on the tops of the letters
+            const ySit = spot.y - H + (PERCH_ELEV - SEAT_DROP) * ppu
             st.out = 1
-            if (k >= 1) {
-              st.mode = 'perch'
-              st.t = 0
-              st.said = ''
+            st.angle = 0
+            if (st.t < a.walkDur) {
+              const u = st.t / a.walkDur
+              st.x = lerp(a.x0, x1, u)
+              st.y = lerp(a.y0, yWalk, Math.min(1, u * 1.5))
+              st.moveDir = x1 >= a.x0 ? 1 : -1
+              st.elev = 0
+              walking = 1
+              const speed = Math.abs(x1 - a.x0) / a.walkDur
+              st.phase += (speed * dt * Math.PI) / (0.2 * ppu)
+            } else {
+              const v = Math.min(1, (st.t - a.walkDur) / 0.5)
+              const e = ease(v)
+              st.x = x1
+              st.y = lerp(yWalk, ySit, e)
+              st.elev = PERCH_ELEV * e
+              target = perchPose(0)
+              wantYaw = st.moveDir * 0.5 * (1 - e)
+              if (v >= 1) {
+                st.mode = 'perch'
+                st.t = 0
+                st.said = ''
+              }
             }
           }
         } else if (a.kind === 'perchOut') {
