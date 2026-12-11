@@ -47,27 +47,32 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)]
 const REDUCED = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 const COMPANY_URL = 'https://candrix-pvt-ltd.onrender.com/'
-// what each character rides on a long scroll, and how it sits on it
-const RIDES = {
-  candy: {
-    url: '/models/rocket.glb',
-    pos: [0.08, 0.175, 0], // the top of the rocket just under the hips, the seat a little behind the window
-    scale: 0.6,
-    elev: 0.55,
-    pose: rocketPose,
-    pitch: [0.3, -0.22], // nose up while climbing / down while going down
-    rumble: 0.03,
-  },
-  mari: {
-    url: '/models/plane.glb',
-    pos: [0, 0, 0],
-    scale: 0.92,
-    elev: 0.42,
-    pose: ridePose,
-    pitch: [0.18, -0.14],
-    rumble: 0.06,
-  },
+// what each character rides on a long scroll, and how it sits on it (one is picked each time)
+const PLANE = {
+  url: '/models/plane.glb',
+  pos: [0, 0, 0],
+  scale: 0.92,
+  elev: 0.42,
+  pose: ridePose,
+  pitch: [0.18, -0.14],
+  rumble: 0.06,
+  buzz: 4, // a slow sway
 }
+const ROCKET = {
+  url: '/models/rocket.glb',
+  pos: [0.08, 0.175, 0], // the top of the rocket just under the hips, the seat a little behind the window
+  scale: 0.6,
+  elev: 0.55,
+  pose: rocketPose,
+  pitch: [0.3, -0.22], // nose up while climbing / down while going down
+  rumble: 0.03,
+  buzz: 23, // the engine's shake
+}
+const RIDES = {
+  candy: [ROCKET, PLANE],
+  mari: [PLANE],
+}
+const ridesFor = (who) => RIDES[who] || RIDES.mari
 // a scroll that starts after a pause this long (ms) gets an action; sooner, only a glance
 const ACTION_GAP = 2000
 // sitting on a heading / picture: how high the body sits inside its canvas (model units)
@@ -86,19 +91,20 @@ function layout() {
 const viewW = () => document.documentElement.clientWidth || window.innerWidth
 
 // ---------------------------------------------------------------------------------------------- the 3D part
-function Ride({ who, state }) {
-  const ride = RIDES[who] || RIDES.mari
+function Ride({ ride, idx, state }) {
   const { scene } = useGLTF(ride.url)
   const obj = useMemo(() => scene.clone(true), [scene])
   const fire = useMemo(() => obj.getObjectByName('fire'), [obj])
   const ref = useRef()
   useEffect(() => {
-    state.current.rideLoaded = true
-  }, [state])
+    const st = state.current
+    st.rideReady = [...(st.rideReady || []), idx]
+    st.rideLoaded = true
+  }, [state, idx])
   useFrame(({ clock }) => {
     const st = state.current
     if (!ref.current) return
-    ref.current.visible = !!st.rideOn
+    ref.current.visible = !!st.rideOn && (st.rideIdx || 0) === idx
     // the nose points along +x; turn it round when flying to the left
     ref.current.rotation.y = st.moveDir > 0 ? 0 : Math.PI
     if (fire) {
@@ -158,7 +164,9 @@ function Puppet({ who, state, withRide }) {
       </group>
       {withRide && (
         <Suspense fallback={null}>
-          <Ride who={who} state={state} />
+          {ridesFor(who).map((ride, idx) => (
+            <Ride key={ride.url} ride={ride} idx={idx} state={state} />
+          ))}
         </Suspense>
       )}
     </group>
@@ -422,7 +430,11 @@ export default function Buddy({ who = 'mari', messages }) {
         a.y0 = a.up ? low : high
         a.y1 = a.up ? high : low
         a.side = a.dir > 0 ? 'right' : 'left'
-        say(pick((who === 'candy' ? messages.rocket : messages.plane) || ['Wheee! 🚀']))
+        // pick one of the loaded rides (Candy has the rocket and the paper plane)
+        const ready = st.rideReady?.length ? st.rideReady : [0]
+        st.rideIdx = ready[Math.floor(Math.random() * ready.length)]
+        const isRocket = ridesFor(who)[st.rideIdx] === ROCKET
+        say(pick((isRocket ? messages.rocket : messages.plane) || ['Wheee! ✈️']))
       }
       st.act = a
     }
@@ -916,7 +928,7 @@ export default function Buddy({ who = 'mari', messages }) {
           target = emotions.excited(0.25)
           st.elev = damp(st.elev, 0, 6, dt)
         } else if (a.kind === 'ride') {
-          const ride = RIDES[who] || RIDES.mari
+          const ride = ridesFor(who)[st.rideIdx || 0]
           st.rideOn = true
           st.moveDir = a.dir
           st.elev = damp(st.elev, ride.elev, 12, dt)
@@ -925,7 +937,7 @@ export default function Buddy({ who = 'mari', messages }) {
           st.y = lerp(a.y0, a.y1, ease(u)) + Math.sin(u * Math.PI * 2) * 0.03 * vh
           // nose up while climbing (down while diving), with a little rumble
           const pitch = a.up ? ride.pitch[0] : ride.pitch[1]
-          st.angle = a.dir * (pitch + ride.rumble * Math.sin(st.t * (who === 'candy' ? 23 : 4)))
+          st.angle = a.dir * (pitch + ride.rumble * Math.sin(st.t * ride.buzz))
           wantYaw = a.dir * 1.45
           target = ride.pose(st.t)
           st.side = a.side
