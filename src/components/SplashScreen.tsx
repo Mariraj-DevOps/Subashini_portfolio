@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
-import ThreeBackground from './ThreeBackground';
 
 interface SplashScreenProps {
   onComplete: () => void;
@@ -9,7 +8,6 @@ interface SplashScreenProps {
 const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
   const splashRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLDivElement>(null);
-  const [isBackgroundVisible, setIsBackgroundVisible] = useState(false);
 
   useEffect(() => {
     // Set black background immediately on body
@@ -18,9 +16,8 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
 
     const tl = gsap.timeline({
       onComplete: () => {
-        setIsBackgroundVisible(true);
         setTimeout(() => {
-          document.body.style.overflow = 'auto';
+          document.body.style.overflow = '';
           onComplete();
         }, 300);
       }
@@ -67,14 +64,12 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
     // Cleanup
     return () => {
       tl.kill();
-      document.body.style.overflow = 'auto';
+      document.body.style.overflow = '';
     };
   }, [onComplete]);
 
   return (
     <>
-      <ThreeBackground isSplashComplete={isBackgroundVisible} />
-      
       <div
         ref={splashRef}
         className="fixed inset-0 z-50 bg-gradient-to-br from-purple-900 via-black to-pink-900 flex items-center justify-center"

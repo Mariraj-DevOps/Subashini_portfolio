@@ -1,151 +1,48 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { Code, Palette, Smartphone, Server, Database, Cpu, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useRevealOnce } from '../lib/useRevealOnce';
+import { useCarouselPosition, useIsMobile, useSwipe } from '../lib/carousel';
 
 const Skills: React.FC<{ currentSection: string }> = ({ currentSection }) => {
-  const skillsRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const sliderRef = useRef<HTMLDivElement>(null);
-  const previousSection = useRef<string>('about');
-  const animationRef = useRef<gsap.core.Timeline | null>(null);
-  
+
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [touchStart, setTouchStart] = useState<number | null>(null);
-  const [touchEnd, setTouchEnd] = useState<number | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = useIsMobile();
+  const swipe = useSwipe(
+    () => setCurrentIndex((prev) => Math.min(prev + 1, skillCategories.length - 1)),
+    () => setCurrentIndex((prev) => Math.max(prev - 1, 0))
+  );
 
-  // Check if mobile on mount and resize
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
-
-  // Animation setup
-  useEffect(() => {
-    gsap.set([titleRef.current, gridRef.current?.children], {
+  // Initial hidden state
+  useLayoutEffect(() => {
+    gsap.set([titleRef.current, ...Array.from(gridRef.current?.children || [])], {
       opacity: 0,
       y: 30,
-      scale: 0.95
+      scale: 0.95,
     });
   }, []);
 
-  // Main animation logic
-  useEffect(() => {
-    if (animationRef.current) {
-      animationRef.current.kill();
-    }
+  // Entrance animation (plays once, content then stays visible)
+  useRevealOnce(currentSection === 'skills', () =>
+    gsap
+      .timeline({ defaults: { ease: 'sine.out' } })
+      .to(titleRef.current, { opacity: 1, y: 0, scale: 1, duration: 0.4, delay: 0.2 })
+      .to(
+        gridRef.current?.children || [],
+        { opacity: 1, y: 0, scale: 1, stagger: { each: 0.1, grid: 'auto', from: 'center' }, duration: 0.7 },
+        '-=0.3'
+      )
+  );
 
-    if (currentSection === 'skills') {
-      animationRef.current = gsap.timeline({
-        defaults: { ease: "sine.out" }
-      });
-      
-      animationRef.current
-        .to(titleRef.current, {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.2,
-          delay: previousSection.current === 'about' ? 0.4 : 0.2
-        })
-        .to(gridRef.current?.children, {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          stagger: {
-            each: 0.15,
-            grid: "auto",
-            from: "center"
-          },
-          duration: 0.8
-        }, "-=0.5");
-    } 
-    else if (previousSection.current === 'skills') {
-      animationRef.current = gsap.timeline();
-      animationRef.current.to([titleRef.current, gridRef.current?.children], {
-        opacity: 0,
-        y: 30,
-        scale: 0.95,
-        duration: 0.6,
-        stagger: 0.05,
-        ease: "sine.in"
-      });
-    }
-
-    previousSection.current = currentSection;
-
-    return () => {
-      if (animationRef.current) {
-        animationRef.current.kill();
-      }
-    };
-  }, [currentSection]);
-
-  // Update slider position when currentIndex changes
-  useEffect(() => {
-    if (sliderRef.current && isMobile) {
-      const cardWidth = sliderRef.current.children[0]?.clientWidth || 0;
-      const gap = 32; // 8 * 4 (gap-8 = 32px)
-      const translateX = -(currentIndex * (cardWidth + gap));
-      
-      gsap.to(sliderRef.current, {
-        x: translateX,
-        duration: 0.5,
-        ease: "power3.out"
-      });
-    }
-  }, [currentIndex, isMobile]);
-
-  // Touch handlers for swipe
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (!isMobile) return;
-    setTouchEnd(null);
-    setTouchStart(e.targetTouches[0].clientX);
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (!isMobile) return;
-    setTouchEnd(e.targetTouches[0].clientX);
-  };
-
-  const handleTouchEnd = useCallback(() => {
-    if (!touchStart || !touchEnd || !isMobile) return;
-    
-    const distance = touchStart - touchEnd;
-    const minSwipeDistance = 50;
-    
-    if (Math.abs(distance) < minSwipeDistance) return;
-    
-    const isLeftSwipe = distance > minSwipeDistance;
-    const isRightSwipe = distance < -minSwipeDistance;
-    
-    if (isLeftSwipe) {
-      setCurrentIndex(prev => Math.min(prev + 1, skillCategories.length - 1));
-    }
-    
-    if (isRightSwipe) {
-      setCurrentIndex(prev => Math.max(prev - 1, 0));
-    }
-    
-    setTouchStart(null);
-    setTouchEnd(null);
-  }, [touchStart, touchEnd, isMobile]);
+  // Slide the mobile carousel
+  useCarouselPosition(sliderRef, currentIndex, isMobile);
 
   // Navigation handlers
-  const nextSlide = () => {
-    setCurrentIndex(prev => Math.min(prev + 1, skillCategories.length - 1));
-  };
-
-  const prevSlide = () => {
-    setCurrentIndex(prev => Math.max(prev - 1, 0));
-  };
+  const nextSlide = () => setCurrentIndex((prev) => Math.min(prev + 1, skillCategories.length - 1));
+  const prevSlide = () => setCurrentIndex((prev) => Math.max(prev - 1, 0));
 
   const skillCategories = [
     {
@@ -181,11 +78,8 @@ const Skills: React.FC<{ currentSection: string }> = ({ currentSection }) => {
   ];
 
   return (
-    <div 
-      ref={skillsRef} 
-      className="min-h-screen py-20 snap-start overflow-hidden"
-    >
-      <div className="container mx-auto px-6">
+    <div className="section-padding min-h-screen overflow-hidden">
+      <div className="section-container">
         <div 
           ref={titleRef}
           className="text-center mb-12 md:mb-16"
@@ -203,12 +97,12 @@ const Skills: React.FC<{ currentSection: string }> = ({ currentSection }) => {
         {/* Desktop Grid View */}
         <div 
           ref={gridRef}
-          className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-8"
+          className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8"
         >
           {skillCategories.map((category, index) => (
             <div
               key={index}
-              className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-8 hover:bg-white/10 transition-all duration-500 group cursor-pointer"
+              className="card-hover group bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-8"
               style={{ opacity: 0 }}
             >
               <div className="text-pink-400 mb-4 group-hover:scale-110 transition-transform duration-300">
@@ -233,22 +127,16 @@ const Skills: React.FC<{ currentSection: string }> = ({ currentSection }) => {
 
         {/* Mobile Carousel View */}
         <div className="md:hidden">
-          <div 
+          <div
             ref={sliderRef}
-            className="flex gap-8 transition-transform duration-500 ease-out cursor-grab active:cursor-grabbing"
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-            style={{ 
-              transform: `translateX(-${currentIndex * 100}%)`,
-              width: `${skillCategories.length * 100}%`
-            }}
+            className="flex gap-4 touch-pan-y"
+            {...swipe}
           >
             {skillCategories.map((category, index) => (
               <div
                 key={index}
-                className="w-full flex-shrink-0 px-4"
-                style={{ width: 'calc(100vw - 3rem)' }}
+                className="w-full flex-shrink-0"
+                aria-hidden={index !== currentIndex}
               >
                 <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-6 h-full">
                   <div className="text-pink-400 mb-4">
@@ -278,21 +166,26 @@ const Skills: React.FC<{ currentSection: string }> = ({ currentSection }) => {
             <button
               onClick={prevSlide}
               disabled={currentIndex === 0}
-              className="flex items-center justify-center w-12 h-12 bg-white/10 backdrop-blur-md border border-white/20 rounded-full disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/20 transition-all active:scale-95"
+              className="flex items-center justify-center w-12 h-12 bg-white/10 border border-white/20 rounded-full disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/20 transition-[background-color,transform,opacity] duration-300 active:scale-95"
               aria-label="Previous slide"
             >
               <ChevronLeft className="w-6 h-6 text-white" />
             </button>
 
             {/* Pagination Dots */}
-            <div className="flex gap-3">
+            <div className="flex items-center gap-1">
               {skillCategories.map((_, index) => (
                 <button
                   key={index}
                   onClick={() => setCurrentIndex(index)}
-                  className={`transition-all ${index === currentIndex ? 'w-8 h-2 bg-pink-400 rounded-full' : 'w-2 h-2 bg-white/30 rounded-full hover:bg-white/50'}`}
+                  aria-current={index === currentIndex ? 'true' : undefined}
                   aria-label={`Go to slide ${index + 1}`}
-                />
+                  className="group flex h-8 items-center px-1"
+                >
+                  <span
+                    className={`block h-2 rounded-full transition-[width,background-color] duration-300 ${index === currentIndex ? 'w-8 bg-pink-400' : 'w-2 bg-white/30 group-hover:bg-white/50'}`}
+                  />
+                </button>
               ))}
             </div>
 
@@ -300,7 +193,7 @@ const Skills: React.FC<{ currentSection: string }> = ({ currentSection }) => {
             <button
               onClick={nextSlide}
               disabled={currentIndex === skillCategories.length - 1}
-              className="flex items-center justify-center w-12 h-12 bg-white/10 backdrop-blur-md border border-white/20 rounded-full disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/20 transition-all active:scale-95"
+              className="flex items-center justify-center w-12 h-12 bg-white/10 border border-white/20 rounded-full disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/20 transition-[background-color,transform,opacity] duration-300 active:scale-95"
               aria-label="Next slide"
             >
               <ChevronRight className="w-6 h-6 text-white" />

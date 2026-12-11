@@ -1,0 +1,13 @@
+import type { FC } from 'react'
+
+export interface BuddyMessages {
+  sections: Record<string, { say: string; emotion?: string }>
+  idle: string[]
+  poke: string[]
+  drag: string[]
+  bye: string[]
+}
+
+declare const Buddy: FC<{ who?: 'mari' | 'candy'; messages: BuddyMessages }>
+export default Buddy
+export function preloadBuddy(who: 'mari' | 'candy'): void

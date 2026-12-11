@@ -1,8 +1,10 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
-import { ExternalLink, Github, Eye, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ExternalLink, Github, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
 import zoomxImg from "../assets/img/zoomx.png";
 import comingSoonImg from "../assets/img/comingsoon.jpg";
+import { useRevealOnce } from "../lib/useRevealOnce";
+import { useCarouselPosition, useIsMobile, useSwipe } from "../lib/carousel";
 
 interface Project {
   title: string;
@@ -16,146 +18,75 @@ interface Project {
 }
 
 const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
-  const projectsRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const sliderRef = useRef<HTMLDivElement>(null);
   const [selectedProject, setSelectedProject] = useState<number | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [touchStart, setTouchStart] = useState<number | null>(null);
-  const [touchEnd, setTouchEnd] = useState<number | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
-  const previousSection = useRef<string>('skills');
-  const animationRef = useRef<gsap.core.Timeline | null>(null);
+  const isMobile = useIsMobile();
+  const swipe = useSwipe(
+    () => setCurrentIndex((prev) => Math.min(prev + 1, projects.length - 1)),
+    () => setCurrentIndex((prev) => Math.max(prev - 1, 0))
+  );
 
-  // Check if mobile on mount and resize
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
-
-  useEffect(() => {
-    gsap.set([titleRef.current, gridRef.current?.children], {
+  // Initial hidden state
+  useLayoutEffect(() => {
+    gsap.set([titleRef.current, ...Array.from(gridRef.current?.children || [])], {
       opacity: 0,
       y: 30,
-      scale: 0.95
+      scale: 0.95,
     });
   }, []);
 
-  // Update slider position when currentIndex changes
-  useEffect(() => {
-    if (sliderRef.current && isMobile) {
-      const cardWidth = sliderRef.current.children[0]?.clientWidth || 0;
-      const gap = 32; // 8 * 4 (gap-8 = 32px)
-      const translateX = -(currentIndex * (cardWidth + gap));
-      
-      gsap.to(sliderRef.current, {
-        x: translateX,
-        duration: 0.5,
-        ease: "power3.out"
-      });
-    }
-  }, [currentIndex, isMobile]);
+  // Slide the mobile carousel
+  useCarouselPosition(sliderRef, currentIndex, isMobile);
 
-  useEffect(() => {
-    if (animationRef.current) {
-      animationRef.current.kill();
-    }
-
-    if (currentSection === 'projects') {
-      animationRef.current = gsap.timeline({
-        defaults: { ease: "sine.out" }
-      });
-      
-      animationRef.current
-        .to(titleRef.current, {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.4,
-          delay: previousSection.current === 'skills' ? 0.4 : 0.2
-        })
-        .to(gridRef.current?.children, {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          stagger: {
-            each: 0.10,
-            grid: "auto",
-            from: "center"
-          },
-          duration: 0.4
-        }, "-=0.6");
-    } 
-    else if (previousSection.current === 'projects') {
-      animationRef.current = gsap.timeline();
-      animationRef.current.to([titleRef.current, gridRef.current?.children], {
-        opacity: 0,
-        y: 30,
-        scale: 0.95,
-        duration: 0.6,
-        stagger: 0.05,
-        ease: "sine.in"
-      });
-    }
-
-    previousSection.current = currentSection;
-
-    return () => {
-      if (animationRef.current) {
-        animationRef.current.kill();
-      }
-    };
-  }, [currentSection]);
-
-  // Touch handlers for swipe
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (!isMobile) return;
-    setTouchEnd(null);
-    setTouchStart(e.targetTouches[0].clientX);
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (!isMobile) return;
-    setTouchEnd(e.targetTouches[0].clientX);
-  };
-
-  const handleTouchEnd = useCallback(() => {
-    if (!touchStart || !touchEnd || !isMobile) return;
-    
-    const distance = touchStart - touchEnd;
-    const minSwipeDistance = 50;
-    
-    if (Math.abs(distance) < minSwipeDistance) return;
-    
-    const isLeftSwipe = distance > minSwipeDistance;
-    const isRightSwipe = distance < -minSwipeDistance;
-    
-    if (isLeftSwipe) {
-      setCurrentIndex(prev => Math.min(prev + 1, projects.length - 1));
-    }
-    
-    if (isRightSwipe) {
-      setCurrentIndex(prev => Math.max(prev - 1, 0));
-    }
-    
-    setTouchStart(null);
-    setTouchEnd(null);
-  }, [touchStart, touchEnd, isMobile]);
+  // Entrance animation (plays once, content then stays visible)
+  useRevealOnce(currentSection === 'projects', () =>
+    gsap
+      .timeline({ defaults: { ease: 'sine.out' } })
+      .to(titleRef.current, { opacity: 1, y: 0, scale: 1, duration: 0.4, delay: 0.2 })
+      .to(
+        gridRef.current?.children || [],
+        { opacity: 1, y: 0, scale: 1, stagger: { each: 0.1, grid: 'auto', from: 'center' }, duration: 0.5 },
+        '-=0.2'
+      )
+  );
 
   // Navigation handlers
-  const nextSlide = () => {
-    setCurrentIndex(prev => Math.min(prev + 1, projects.length - 1));
+  const nextSlide = () => setCurrentIndex((prev) => Math.min(prev + 1, projects.length - 1));
+  const prevSlide = () => setCurrentIndex((prev) => Math.max(prev - 1, 0));
+
+  const openProject = (project: Project, index: number) => {
+    // Special handling only for Zoomx project
+    if (project.title === "Zoomx Digital marketing") {
+      window.open("https://www.zoomx.org", "_blank", "noopener,noreferrer");
+    } else {
+      setSelectedProject(index);
+    }
   };
 
-  const prevSlide = () => {
-    setCurrentIndex(prev => Math.max(prev - 1, 0));
+  // Modal: focus the close button, close on Escape, give focus back afterwards.
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (selectedProject === null) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    closeButtonRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedProject(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      previouslyFocused?.focus?.({ preventScroll: true });
+    };
+  }, [selectedProject]);
+
+  const cardKeyDown = (project: Project, index: number) => (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openProject(project, index);
+    }
   };
 
   const projects: Project[] = [
@@ -218,29 +149,43 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
   ];
 
   const ProjectModal = ({ project, onClose }: { project: Project; onClose: () => void }) => (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-      <div className="bg-gradient-to-br from-purple-900/80 to-pink-900/80 border border-white/20 rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="p-8">
-          <div className="flex justify-between items-start mb-6">
-            <h3 className="text-2xl font-bold text-white font-serif">{project.title}</h3>
-            <button 
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="project-modal-title"
+        data-lenis-prevent
+        onClick={(e) => e.stopPropagation()}
+        className="bg-gradient-to-br from-purple-900/80 to-pink-900/80 border border-white/20 rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto overscroll-contain"
+      >
+        <div className="p-6 sm:p-8">
+          <div className="flex justify-between items-start gap-4 mb-6">
+            <h3 id="project-modal-title" className="text-2xl font-bold text-white font-serif">{project.title}</h3>
+            <button
+              ref={closeButtonRef}
+              type="button"
               onClick={onClose}
-              className="text-gray-400 hover:text-white text-2xl"
+              aria-label="Close"
+              className="-mt-1 -mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl text-gray-400 transition-colors hover:bg-white/10 hover:text-white"
             >
               &times;
             </button>
           </div>
           
-          <div className="relative rounded-xl overflow-hidden mb-6 h-64">
+          <div className="relative rounded-xl overflow-hidden mb-6 h-48 sm:h-64">
             <img 
               src={project.image} 
               alt={project.title} 
+              decoding="async"
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
           </div>
           
-          <div className="flex gap-2 mb-4">
+          <div className="flex flex-wrap gap-2 mb-4">
             <span className="px-3 py-1 bg-white/10 text-white rounded-full text-sm">
               {project.year}
             </span>
@@ -287,12 +232,8 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
   );
 
   return (
-    <div 
-      ref={projectsRef} 
-      id="projects"
-      className="min-h-screen py-20 snap-start overflow-hidden"
-    >
-      <div className="container mx-auto px-6">
+    <div className="section-padding min-h-screen overflow-hidden">
+      <div className="section-container">
         <div 
           ref={titleRef}
           className="text-center mb-12 md:mb-16"
@@ -310,27 +251,28 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
         {/* Desktop Grid View */}
         <div 
           ref={gridRef}
-          className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-8"
+          className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8"
         >
           {projects.map((project, index) => (
             <div
               key={index}
-              className="group bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl overflow-hidden hover:bg-white/10 transition-all duration-500 cursor-pointer"
+              role="button"
+              tabIndex={0}
+              aria-label={project.title}
+              className="card-hover group flex flex-col bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl overflow-hidden cursor-pointer"
               style={{ opacity: 0 }}
-              onClick={() => {
-                // Special handling only for Zoomx project
-                if (project.title === "Zoomx Digital marketing") {
-                  window.open("https://www.zoomx.org", "_blank", "noopener,noreferrer");
-                } else {
-                  setSelectedProject(index);
-                }
-              }}
+              onClick={() => openProject(project, index)}
+              onKeyDown={cardKeyDown(project, index)}
             >
               <div className="relative overflow-hidden h-48">
                 <img
                   src={project.image}
                   alt={project.title}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                  width={1200}
+                  height={800}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center">
                   <Sparkles className="absolute text-yellow-200 animate-pulse" size={20} />
@@ -341,11 +283,11 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
               </div>
               
               <div className="p-6 space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-start justify-between gap-3">
                   <h3 className="text-xl font-semibold text-white group-hover:text-pink-300 transition-colors font-serif">
                     {project.title}
                   </h3>
-                  <span className="px-2 py-1 bg-pink-500/20 text-pink-400 rounded text-xs">
+                  <span className="shrink-0 whitespace-nowrap px-2 py-1 bg-pink-500/20 text-pink-400 rounded text-xs">
                     {project.category}
                   </span>
                 </div>
@@ -370,39 +312,33 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
         </div>
 
         {/* Mobile Carousel View */}
-                {/* Mobile Carousel View */}
         <div className="md:hidden">
-          <div 
+          <div
             ref={sliderRef}
-            className="flex gap-8 transition-transform duration-500 ease-out cursor-grab active:cursor-grabbing px-2"
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-            style={{ 
-              transform: `translateX(-${currentIndex * 100}%)`,
-              width: `${projects.length * 100}%`
-            }}
+            className="flex gap-4 touch-pan-y"
+            {...swipe}
           >
             {projects.map((project, index) => (
               <div
                 key={index}
-                className="w-full flex-shrink-0 px-2"
-                style={{ width: 'calc(100vw - 2rem)' }}
-                onClick={() => {
-                  // Special handling only for Zoomx project
-                  if (project.title === "Zoomx Digital marketing") {
-                    window.open("https://www.zoomx.org", "_blank", "noopener,noreferrer");
-                  } else {
-                    setSelectedProject(index);
-                  }
-                }}
+                role="button"
+                tabIndex={index === currentIndex ? 0 : -1}
+                aria-label={project.title}
+                aria-hidden={index !== currentIndex}
+                className="w-full flex-shrink-0 rounded-2xl"
+                onClick={() => openProject(project, index)}
+                onKeyDown={cardKeyDown(project, index)}
               >
-                <div className="group bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl overflow-hidden hover:bg-white/10 transition-all duration-500 cursor-pointer h-full">
+                <div className="group bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl overflow-hidden cursor-pointer h-full">
                   <div className="relative overflow-hidden h-48">
                     <img
                       src={project.image}
                       alt={project.title}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                      width={1200}
+                      height={800}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center">
                       <Sparkles className="absolute text-yellow-200 animate-pulse" size={20} />
@@ -413,11 +349,11 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
                   </div>
                   
                   <div className="p-5 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-lg font-semibold text-white group-hover:text-pink-300 transition-colors font-serif">
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="text-lg font-semibold text-white font-serif">
                         {project.title}
                       </h3>
-                      <span className="px-2 py-1 bg-pink-500/20 text-pink-400 rounded text-xs">
+                      <span className="shrink-0 whitespace-nowrap px-2 py-1 bg-pink-500/20 text-pink-400 rounded text-xs">
                         {project.category}
                       </span>
                     </div>
@@ -448,21 +384,26 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
             <button
               onClick={prevSlide}
               disabled={currentIndex === 0}
-              className="flex items-center justify-center w-12 h-12 bg-white/10 backdrop-blur-md border border-white/20 rounded-full disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/20 transition-all active:scale-95"
+              className="flex items-center justify-center w-12 h-12 bg-white/10 border border-white/20 rounded-full disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/20 transition-[background-color,transform,opacity] duration-300 active:scale-95"
               aria-label="Previous slide"
             >
               <ChevronLeft className="w-6 h-6 text-white" />
             </button>
 
             {/* Pagination Dots */}
-            <div className="flex gap-3">
+            <div className="flex items-center gap-1">
               {projects.map((_, index) => (
                 <button
                   key={index}
                   onClick={() => setCurrentIndex(index)}
-                  className={`transition-all ${index === currentIndex ? 'w-8 h-2 bg-pink-400 rounded-full' : 'w-2 h-2 bg-white/30 rounded-full hover:bg-white/50'}`}
+                  aria-current={index === currentIndex ? 'true' : undefined}
                   aria-label={`Go to slide ${index + 1}`}
-                />
+                  className="group flex h-8 items-center px-1"
+                >
+                  <span
+                    className={`block h-2 rounded-full transition-[width,background-color] duration-300 ${index === currentIndex ? 'w-8 bg-pink-400' : 'w-2 bg-white/30 group-hover:bg-white/50'}`}
+                  />
+                </button>
               ))}
             </div>
 
@@ -470,7 +411,7 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
             <button
               onClick={nextSlide}
               disabled={currentIndex === projects.length - 1}
-              className="flex items-center justify-center w-12 h-12 bg-white/10 backdrop-blur-md border border-white/20 rounded-full disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/20 transition-all active:scale-95"
+              className="flex items-center justify-center w-12 h-12 bg-white/10 border border-white/20 rounded-full disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/20 transition-[background-color,transform,opacity] duration-300 active:scale-95"
               aria-label="Next slide"
             >
               <ChevronRight className="w-6 h-6 text-white" />

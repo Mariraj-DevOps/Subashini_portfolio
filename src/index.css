@@ -1,5 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=Montserrat:wght@300;400;500&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;500;600&display=swap');
+/* Fonts are loaded from index.html (one request instead of chained CSS @imports). */
 
 @tailwind base;
 @tailwind components;
@@ -9,18 +8,39 @@
   --color-primary: 236 72 153; /* pink-500 */
   --color-secondary: 168 85 247; /* purple-500 */
   --color-accent: 244 114 182; /* pink-400 */
+  color-scheme: dark;
 }
 
+/*
+ * Scrolling is smoothed by Lenis (see src/lib/smoothScroll.ts).
+ * Native `scroll-behavior: smooth` / scroll-snap would fight with it, so they are not used.
+ */
 html {
-  scroll-snap-type: y proximity;
-  scroll-behavior: smooth;
   background-color: #0f0e17; /* Deep purple background */
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   font-family: 'Montserrat', sans-serif;
   color: #fffffe; /* Off-white text */
-  background: radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%);
+  background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: rgba(236, 72, 153, 0.35);
+  color: #fff;
+}
+
+/* Visible, on-brand keyboard focus (mouse clicks don't show it). */
+:focus-visible {
+  outline: 2px solid rgb(var(--color-accent));
+  outline-offset: 3px;
+}
+input:focus-visible,
+textarea:focus-visible {
+  outline-offset: 0;
 }
 
 /* Custom fonts */
@@ -30,6 +50,23 @@ body {
 
 .font-cursive {
   font-family: 'Dancing Script', cursive;
+}
+
+@layer components {
+  /* Shared page width + gutters so every section lines up with the navigation. */
+  .section-container {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  }
+
+  /* Consistent vertical rhythm between sections. */
+  .section-padding {
+    @apply py-20 md:py-24;
+  }
+
+  /* Smooth, consistent card hover. */
+  .card-hover {
+    @apply transition-[background-color,border-color,transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:border-pink-400/30 hover:bg-white/10 hover:shadow-lg hover:shadow-purple-900/30;
+  }
 }
 
 /* Glassmorphism effect */
@@ -46,12 +83,6 @@ body {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-}
-
-
-/* Section animations */
-.snap-start {
-  transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Floating animation */
@@ -93,4 +124,14 @@ body {
 
 .pulse-soft {
   animation: pulse-soft 4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
