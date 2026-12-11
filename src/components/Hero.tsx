@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Mail, FolderKanban } from 'lucide-react';
-import heroPic from "../assets/img/heropic2.webp";
+import portraitPic from "../assets/img/suba-portrait.webp";
+import ParticlePortrait from "./ParticlePortrait";
 import { scrollToElement } from '../utils/smoothScroll';
 
 // Register ScrollTrigger plugin
@@ -239,7 +240,7 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
     if (!imageContainerRef.current || !imageLoaded) return;
 
     const container = imageContainerRef.current;
-    const image = imageRef.current?.querySelector('img');
+    const image = imageRef.current?.querySelector<HTMLElement>('[data-portrait]');
 
     const handleMouseMove = (e: MouseEvent) => {
       if (!container || !image) return;
@@ -370,16 +371,12 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
             ref={imageContainerRef}
             className="flex justify-center lg:justify-end order-1 lg:order-2"
           >
-            <div ref={imageRef} className="transform-style-preserve-3d" data-buddy-perch="0.62,0.28">
-              <img
-                src={heroPic}
+            <div ref={imageRef} className="transform-style-preserve-3d" data-buddy-perch="0.82,0.5">
+              <ParticlePortrait
+                src={portraitPic}
                 alt="Subashini"
-                onLoad={() => setImageLoaded(true)}
-                className="w-48 sm:w-64 md:w-72 lg:w-80 xl:w-96 object-contain mx-auto"
-                style={{
-                  transformStyle: "preserve-3d",
-                  willChange: "transform",
-                }}
+                onReady={() => setImageLoaded(true)}
+                className="w-64 sm:w-80 md:w-96 lg:w-[400px] xl:w-[440px] aspect-[720/806] mx-auto"
               />
             </div>
           </div>
