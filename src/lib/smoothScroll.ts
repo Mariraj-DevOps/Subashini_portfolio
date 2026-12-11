@@ -60,6 +60,8 @@ export function initSmoothScroll(): () => void {
 export function scrollToSection(id: string) {
   const target = document.getElementById(id);
   if (!target) return;
+  // let the little character on the page know where we are going (it falls, hops or flies along)
+  window.dispatchEvent(new CustomEvent('buddy-nav', { detail: id }));
   // Land the section's content ~32px below the fixed nav: the section's own top padding
   // is allowed to slide under the (translucent) bar.
   const inner = target.firstElementChild as HTMLElement | null;

@@ -1,3 +1,4 @@
+import { scrollToSection } from '../lib/smoothScroll';
 import React, { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { Download, Mail, FolderKanban } from 'lucide-react';
@@ -210,11 +211,7 @@ const Hero: React.FC<{ currentSection: string }> = ({ currentSection }) => {
                 className="group bg-gradient-to-r from-pink-500 to-purple-500 text-white px-6 py-3 rounded-full font-medium transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-pink-500/30 flex items-center gap-2"
 
                 style={{ opacity: 0 }}
-                onClick={() => {
-                  document.getElementById('projects')?.scrollIntoView({ 
-                    behavior: 'smooth' 
-                  });
-                }}
+                onClick={() => scrollToSection('projects')}
               >
                 <FolderKanban size={18} className="group-hover:animate-pulse" />
                 See My Projects
@@ -222,11 +219,7 @@ const Hero: React.FC<{ currentSection: string }> = ({ currentSection }) => {
               <button 
                 className="group border-2 border-purple-500/30 text-pink-400 px-6 py-3 rounded-full font-medium transition-all duration-300 hover:bg-purple-500/10 hover:scale-[1.03] flex items-center gap-2 font-cinzeln animate-bounce"
                 style={{ opacity: 0 }}
-                onClick={() => {
-                  document.getElementById('contact')?.scrollIntoView({ 
-                    behavior: 'smooth' 
-                  });
-                }}
+                onClick={() => scrollToSection('contact')}
               >
                 <Mail size={18} className="group-hover:animate-pulse"/>
                 Let's Talk

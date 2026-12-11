@@ -7,6 +7,12 @@ export interface BuddyMessages {
   drag: string[]
   bye: string[]
   run?: string[]
+  hop?: string[]
+  fall?: string[]
+  fly?: string[]
+  plane?: string[]
+  laugh?: string[]
+  back?: string[]
   ask?: string
   yes?: string
 }

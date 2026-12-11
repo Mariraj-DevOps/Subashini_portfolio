@@ -146,6 +146,17 @@ export const emotions = {
     return o
   },
 
+  laugh: (e) => {
+    const o = {}
+    // hands on the tummy, head thrown back a little, shoulders shaking with laughter
+    const shake = Math.sin(e * 17)
+    arm(o, 'L', { raise: -0.08, swing: 0.55, bend: 1.05, lift: -0.7 })
+    arm(o, 'R', { raise: -0.08, swing: 0.55, bend: 1.05, lift: -0.7 })
+    body(o, { nod: -0.2 + 0.05 * shake, tilt: 0.1 * Math.sin(e * 4), lean: -0.06 + 0.04 * shake })
+    add(o, 'lift', 0.006 * Math.abs(shake))
+    return o
+  },
+
   shy: (e) => {
     const o = {}
     // hands together in front, head down, one foot drawing circles
@@ -181,6 +192,40 @@ export function sitPose(e) {
   arm(o, 'L', { raise: 0.28, swing: -0.25, bend: 0.15 })
   arm(o, 'R', { raise: 0.28, swing: -0.25, bend: 0.15 })
   body(o, { lean: -0.12 + 0.02 * breathe, tilt: 0.12 * Math.sin(e * 1.3), nod: -0.06 })
+  add(o, 'lift', -(THIGH + SHIN + 0.035) / MODEL_HEIGHT)
+  return o
+}
+
+// Falling down the screen: arms up and flapping, legs kicking.
+export function fallPose(t) {
+  const o = {}
+  arm(o, 'L', { raise: 2.2 + 0.3 * Math.sin(t * 13), swing: 0.25, bend: 0.35 })
+  arm(o, 'R', { raise: 2.2 + 0.3 * Math.sin(t * 13 + 1.7), swing: 0.25, bend: 0.35 })
+  leg(o, 'L', { swing: 0.45 + 0.3 * Math.sin(t * 11), knee: 0.9 + 0.3 * Math.sin(t * 11) })
+  leg(o, 'R', { swing: 0.45 - 0.3 * Math.sin(t * 11), knee: 0.9 - 0.3 * Math.sin(t * 11) })
+  body(o, { nod: -0.22, tilt: 0.1 * Math.sin(t * 5) })
+  return o
+}
+
+// Flying up like a superhero: one fist straight up, the other arm down by the side, legs together.
+export function flyPose(t) {
+  const o = {}
+  arm(o, 'R', { raise: 0.12, swing: 2.95, bend: 0.05 })
+  arm(o, 'L', { raise: 0.1, swing: -0.15, bend: 0.15 })
+  leg(o, 'L', { swing: -0.05, knee: 0.05, toe: 0.7 })
+  leg(o, 'R', { swing: 0.18, knee: 0.55 + 0.08 * Math.sin(t * 9), toe: 0.7 })
+  body(o, { nod: -0.22 })
+  return o
+}
+
+// Riding the paper plane: sitting on it with the legs along it, holding on at the front.
+export function ridePose(t) {
+  const o = {}
+  leg(o, 'L', { swing: 1.35, knee: 0.3, toe: -0.9 })
+  leg(o, 'R', { swing: 1.35, knee: 0.3, toe: -0.9 })
+  arm(o, 'L', { raise: 0.05, swing: 0.85, bend: 0.45 })
+  arm(o, 'R', { raise: 0.05, swing: 0.85, bend: 0.45 })
+  body(o, { lean: 0.12, nod: -0.08 + 0.03 * Math.sin(t * 3), tilt: 0.05 * Math.sin(t * 2) })
   add(o, 'lift', -(THIGH + SHIN + 0.035) / MODEL_HEIGHT)
   return o
 }
