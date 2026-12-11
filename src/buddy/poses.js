@@ -301,3 +301,17 @@ export function dancePose(t) {
   body(o, { jump: 0.06 * bounce, tilt: 0.18 * side, side: 0.14 * side, hipTwist: 0.3 * side, nod: -0.06, sway: 0.1 * side })
   return o
 }
+
+// A hip-rolling step: stepping side to side with soft knees while the hips roll round, arms bent and swinging.
+export function hipRollPose(t) {
+  const o = {}
+  const w = t * Math.PI * 2 * 0.9
+  const s = Math.sin(w)
+  const c = Math.cos(w)
+  leg(o, 'L', { swing: 0.38 * Math.max(0, s), knee: 0.8 * Math.max(0, s) })
+  leg(o, 'R', { swing: 0.38 * Math.max(0, -s), knee: 0.8 * Math.max(0, -s) })
+  arm(o, 'L', { raise: 0.35, swing: 0.55 + 0.3 * s, bend: 1.45, wrist: 0.2 * c })
+  arm(o, 'R', { raise: 0.35, swing: 0.55 - 0.3 * s, bend: 1.45, wrist: -0.2 * c })
+  body(o, { crouch: 0.14, hipTwist: 0.6 * s, side: 0.22 * c, tilt: -0.14 * c, lean: 0.06 * c, sway: 0.22 * s, nod: -0.04 })
+  return o
+}

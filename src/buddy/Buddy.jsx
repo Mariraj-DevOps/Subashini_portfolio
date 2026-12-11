@@ -8,7 +8,7 @@
 //   Let go in the middle of the screen and it sits down, stands up and asks whether you want to visit the company.
 // - While the page is scrolling it keeps busy: going down it falls, dives or runs across the bottom; going up
 //   it flies like a superhero. A long scroll now and then gets a ride (Candy on a rocket, Mari on a paper plane).
-//   A little scroll only gets a little jump out of an edge or a quick shake at it.
+//   A little scroll only gets a little jump out of an edge, or it stands beside the edge and shakes a little.
 // - Left alone for a while it steps out and stands beside the edge; a bit longer and it walks to the middle,
 //   dances, and asks whether you want to visit the company.
 //   When the page stops, it peeks out and says something about the section in view.
@@ -34,6 +34,7 @@ import {
   rocketPose,
   ridePose,
   dancePose,
+  hipRollPose,
   POSE_KEYS,
   MODEL_HEIGHT,
 } from './poses.js'
@@ -408,13 +409,14 @@ export default function Buddy({ who = 'mari', messages }) {
         a.side = a.dir > 0 ? 'left' : 'right'
         say(pick(messages.fly || ['Up, up and away! 🦸']))
       } else if (kind === 'shake') {
-        // pop out at an edge and give a quick shake
+        // step out beside an edge, stand, and shake a little
         if (!wasOut) {
           st.side = Math.random() < 0.5 ? 'left' : 'right'
           st.y = midY()
         }
         a.side = st.side
-        a.dur = 1.0
+        a.from = st.x
+        a.dur = 1.6
         say('')
       } else if (kind === 'dive') {
         // a jump out of an edge near the top, in an arc into the screen and down out of the bottom
@@ -449,10 +451,11 @@ export default function Buddy({ who = 'mari', messages }) {
       // far already, or going fast enough that it will be far
       const long = Math.abs(st.burst) > vh * RIDE_SCROLL || Math.abs(st.burst) / secs > vh * 2.2
       if (dir < 0) {
-        // going up: half the time a ride, 30% a superhero flight, otherwise a jump or a shake
+        // going up: a superhero flight, a run or a ride (30% each), otherwise a jump or a shake
         const r = Math.random()
-        if (r < 0.5 && st.rideLoaded && st.lastKind !== 'ride') return 'ride'
-        if (r < 0.8) return 'fly'
+        if (r < 0.3) return 'fly'
+        if (r < 0.6) return 'run'
+        if (r < 0.9) return st.rideLoaded && st.lastKind !== 'ride' ? 'ride' : pick(['fly', 'run'])
         return Math.random() < 0.5 ? 'hop' : 'shake'
       }
       if (long && st.rideLoaded && now - st.lastRide > RIDE_EVERY && Math.random() < 0.7) return 'ride'
@@ -631,13 +634,15 @@ export default function Buddy({ who = 'mari', messages }) {
           st.x = cx
           st.mode = 'dance'
           st.t = 0
-          say(pick(messages.dance || ['Dance break! 🎶']))
+          say('') // no words while dancing
         }
       } else if (st.mode === 'dance') {
-        target = dancePose(REDUCED ? 0 : st.t)
-        wantYaw = 0.35 * Math.sin(st.t * 2.2)
+        // first a hip-rolling step, then arms pumping
+        const e = REDUCED ? 0 : st.t
+        target = st.t < 2.6 ? hipRollPose(e) : dancePose(e - 2.6)
+        wantYaw = st.t < 2.6 ? 0.25 * Math.sin(st.t * 2.8) : 0.35 * Math.sin(st.t * 2.2)
         if (st.scrollAcc > 40) goHome(4.4, pick(messages.bye), null)
-        else if (st.t > 3.6) startAsk()
+        else if (st.t > 5) startAsk()
       } else if (st.mode === 'drag') {
         hanging = 1
         const p = st.pointer
@@ -749,16 +754,32 @@ export default function Buddy({ who = 'mari', messages }) {
           target = flyPose(st.t)
           st.side = a.side
         } else if (a.kind === 'shake') {
-          // out to the peek spot, a quick shake, and back behind the edge
+          // walk out beside the edge, stand upright and shake a little, then walk back behind it
           const aIn = a.side === 'right' ? -1 : 1
           const hid = a.side === 'right' ? vw + 6 : -W - 6
-          const pk = a.side === 'right' ? vw - W / 2 + PEEK_OUT * ppu : -W / 2 - PEEK_OUT * ppu
-          const out = k < 0.2 ? ease(k / 0.2) : k > 0.75 ? 1 - ease((k - 0.75) / 0.25) : 1
-          const shake = k > 0.15 && k < 0.8 ? Math.sin(st.t * 42) : 0
-          st.x = lerp(hid, pk, out) + shake * 0.05 * ppu
-          st.angle = -aIn * PEEK_LEAN * out + shake * 0.09
-          target = peekPose(st.t, aIn)
-          wantYaw = aIn * 0.25
+          const sx = a.side === 'right' ? vw - W / 2 - 0.62 * ppu : -W / 2 + 0.62 * ppu
+          const start = Math.abs(a.from - hid) < W * 1.5 ? a.from : hid
+          if (k < 0.25) {
+            st.x = lerp(start, sx, ease(k / 0.25))
+            walking = 1
+            st.moveDir = aIn
+            st.phase += dt * 14
+            st.angle = 0
+          } else if (k < 0.75) {
+            const u = (k - 0.25) / 0.5
+            const amt = Math.sin(Math.PI * u) // grows and settles
+            const shake = Math.sin(st.t * 34) * amt
+            st.x = sx + shake * 0.025 * ppu
+            st.angle = shake * 0.045
+            target = emotions.calm(st.t)
+            wantYaw = aIn * 0.35
+          } else {
+            st.x = lerp(sx, hid, ease((k - 0.75) / 0.25))
+            walking = 1
+            st.moveDir = -aIn
+            st.phase += dt * 14
+            st.angle = 0
+          }
           st.side = a.side
         } else if (a.kind === 'dive') {
           // in an arc out of the edge, then down and out of the bottom
