@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback, type ReactNode } from "react";
-import { gsap } from "gsap";
+import { useBlurReveal } from "../hooks/useBlurReveal";
 import { User, Briefcase, GraduationCap, Heart, Sparkles, Zap } from "lucide-react";
 
 // ✅ VITE-SAFE IMAGE IMPORT (NO 404 ON VERCEL)
@@ -217,11 +217,9 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
   const imageRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const cardsRef = useRef<HTMLDivElement>(null);
-  const previousSection = useRef<string>("hero");
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
   );
-  const animationRef = useRef<gsap.core.Timeline | null>(null);
 
   useEffect(() => {
     const mql = window.matchMedia('(max-width: 768px)');
@@ -231,98 +229,14 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
     return () => mql.removeEventListener('change', handler);
   }, []);
 
-  // Initial hidden state - only for entrance animation
-  useEffect(() => {
-    // Only set initial hidden state if we need to animate in
-    const elements = [
-      imageRef.current,
-      contentRef.current,
-      ...(cardsRef.current?.children ? Array.from(cardsRef.current.children) : []),
-    ].filter(Boolean);
-    
-    gsap.set(elements, {
-      opacity: 0,
-      y: 30,
-      scale: 0.95,
-    });
-  }, []);
 
-  // Section animation control
-  useEffect(() => {
-    if (animationRef.current) {
-      animationRef.current.kill();
-    }
 
-    const cards = cardsRef.current
-      ? Array.from(cardsRef.current.children)
-      : [];
-
-    if (currentSection === "about") {
-      animationRef.current = gsap.timeline({
-        defaults: {
-          ease: "power2.out",
-          duration: 0.35,
-        },
-      });
-
-      const motionProps = isMobile ? { force3D: true } : {};
-
-      animationRef.current.to(imageRef.current, {
-        opacity: 1,
-        y: 0,
-        scale: 1,
-        delay: 0,
-        ...motionProps,
-      });
-
-      animationRef.current.to(
-        contentRef.current,
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.3,
-          ...motionProps,
-        },
-        "-=0.2"
-      );
-
-      animationRef.current.to(
-        cards,
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          stagger: 0.06,
-          duration: 0.25,
-          ...motionProps,
-        },
-        "-=0.15"
-      );
-    } else if (previousSection.current === "about") {
-      // When leaving About, just kill animations and let elements stay visible
-      // Don't animate them out or reset transforms
-      if (animationRef.current) {
-        animationRef.current.kill();
-      }
-      // Ensure elements stay visible with no transforms
-      const elements = [imageRef.current, contentRef.current, ...cards].filter(Boolean);
-      gsap.set(elements, {
-        opacity: 1,
-        y: 0,
-        scale: 1,
-        clearProps: "transform,opacity",
-      });
-    }
-
-    previousSection.current = currentSection;
-
-    return () => {
-      if (animationRef.current) {
-        animationRef.current.kill();
-      }
-    };
-  }, [currentSection, isMobile]);
+  // Soft blur-in as the picture, the text and each card come onto the screen
+  useBlurReveal(() => [
+    imageRef.current,
+    contentRef.current,
+    ...(cardsRef.current ? Array.from(cardsRef.current.children) : []),
+  ]);
 
   const aboutCards = [
     {
@@ -354,7 +268,7 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
   return (
     <section
       ref={aboutRef}
-      className="min-h-screen flex items-center py-20 snap-start relative overflow-hidden"
+      className="md:min-h-screen flex items-center py-20 snap-start relative overflow-hidden"
     >
       {!isMobile && (
         <div className="absolute inset-0 pointer-events-none">

@@ -42,12 +42,23 @@ const waitForNameFont = (): Promise<void> => {
   return Promise.race([load, timeout]);
 };
 
+// how many stacked copies make each letter's 3D thickness, and how far apart they sit
+const DEPTH = 16;
+const DEPTH_STEP = 1.5; // px
+// back layers fade from a soft orchid to a deep plum, so the sides read as solid
+const depthColor = (k: number) => {
+  const t = k / (DEPTH - 1);
+  const a = [190, 120, 200], b = [58, 16, 82];
+  const c = a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+};
+
 const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
   const splashRef = useRef<HTMLDivElement>(null);
-  const nameRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const glowRef = useRef<HTMLDivElement>(null);
-  const lineRef = useRef<HTMLDivElement>(null);
-  const sparkRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const ring2Ref = useRef<HTMLDivElement>(null);
   const letterRefs = useRef<HTMLSpanElement[]>([]);
 
   // Keep the latest callback without restarting the animation when the parent re-renders.
@@ -59,6 +70,7 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
     document.body.style.overflow = 'hidden';
 
     let tl: gsap.core.Timeline | null = null;
+    let spin: gsap.core.Tween | null = null;
     let cancelled = false;
     const letters = letterRefs.current.filter(Boolean);
     const reduceMotion =
@@ -71,11 +83,16 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
     };
 
     gsap.set(splashRef.current, { opacity: 1 });
-    gsap.set(nameRef.current, { scale: 1 });
-    gsap.set(letters, { opacity: 0, yPercent: 60, rotate: -6, scale: 0.92 });
-    gsap.set(glowRef.current, { opacity: 0, scale: 0.6 });
-    gsap.set(lineRef.current, { scaleX: 0, opacity: 0.9, transformOrigin: 'left center' });
-    gsap.set(sparkRef.current, { opacity: 0, x: 0, scale: 1 });
+    gsap.set(stageRef.current, { rotationX: 22, rotationY: -34, z: -120 });
+    gsap.set(letters, {
+      opacity: 0,
+      z: -1400,
+      rotationY: (i) => 110 - i * 6,
+      rotationX: -60,
+      yPercent: -30,
+    });
+    gsap.set(glowRef.current, { opacity: 0, scale: 0.5 });
+    gsap.set([ringRef.current, ring2Ref.current], { opacity: 0, scale: 0.2 });
 
     waitForNameFont().then(() => {
       if (cancelled) return;
@@ -83,86 +100,118 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
       tl = gsap.timeline({ onComplete: finish });
 
       if (reduceMotion) {
-        tl.to(letters, { opacity: 1, yPercent: 0, rotate: 0, scale: 1, duration: 0.4 })
+        gsap.set(stageRef.current, { rotationX: 0, rotationY: 0, z: 0 });
+        tl.to(letters, { opacity: 1, z: 0, rotationY: 0, rotationX: 0, yPercent: 0, duration: 0.4 })
           .to(glowRef.current, { opacity: 1, scale: 1, duration: 0.4 }, 0)
-          .to({}, { duration: 0.6 })
+          .to({}, { duration: 0.8 })
           .to(splashRef.current, { opacity: 0, duration: 0.4 });
         return;
       }
 
-      const lineWidth = lineRef.current?.offsetWidth ?? 0;
-      const step = 0.075;
-      const writeDur = step * (letters.length - 1) + 0.55;
+      // the rings keep turning the whole time
+      spin = gsap.to([ringRef.current, ring2Ref.current], {
+        rotationZ: (i) => (i ? -360 : 360),
+        duration: (i) => (i ? 5 : 3.6),
+        ease: 'none',
+        repeat: -1,
+      });
 
       tl
-        // soft glow blooms in behind the name
-        .to(glowRef.current, { opacity: 1, scale: 1, duration: 1.1, ease: 'power2.out' }, 0)
-        // letters rise in one by one, like the name being written
+        .to(glowRef.current, { opacity: 1, scale: 1, duration: 1.2, ease: 'power2.out' }, 0)
+        // letters fly in from deep space, spinning into place one after another
         .to(letters, {
           opacity: 1,
+          z: 0,
+          rotationY: 0,
+          rotationX: 0,
           yPercent: 0,
-          rotate: 0,
-          scale: 1,
-          duration: 0.55,
-          ease: 'back.out(1.6)',
-          stagger: step,
+          duration: 1.05,
+          ease: 'expo.out',
+          stagger: 0.07,
         }, 0.05)
-        // a fine underline is drawn as the name is written, with a sparkle at its tip
-        .to(lineRef.current, { scaleX: 1, duration: writeDur, ease: 'power1.inOut' }, 0.05)
-        .to(sparkRef.current, { opacity: 1, duration: 0.15 }, 0.05)
-        .to(sparkRef.current, { x: lineWidth, duration: writeDur, ease: 'power1.inOut' }, 0.05)
-        .to(sparkRef.current, { opacity: 0, scale: 1.8, duration: 0.3, ease: 'power2.out' }, '>-0.05')
-        // gentle breath while it is fully shown
-        .to(nameRef.current, { scale: 1.04, duration: 0.45, ease: 'sine.inOut' }, '<')
-        // exit: letters drift up and fade, glow opens up, the screen dissolves into the site
-        .addLabel('exit', '>')
+        // the camera swings round the name so its depth shows
+        .to(stageRef.current, { rotationX: -14, rotationY: 30, z: 0, duration: 2.1, ease: 'sine.inOut' }, 0.1)
+        .to([ringRef.current, ring2Ref.current], { opacity: 1, scale: 1, duration: 1.1, ease: 'back.out(1.4)', stagger: 0.12 }, 0.35)
+        
+        .to(stageRef.current, { rotationX: 8, rotationY: -6, duration: 0.6, ease: 'power2.inOut' }, '>-0.15')
+        // exit: the name rushes towards you and bursts apart as the site opens
+        .addLabel('exit', '>+0.05')
         .to(letters, {
+          z: 900,
+          x: (i) => (i - (letters.length - 1) / 2) * 60,
+          rotationY: (i) => (i - (letters.length - 1) / 2) * 14,
           opacity: 0,
-          yPercent: -40,
-          duration: 0.4,
-          ease: 'power2.in',
-          stagger: 0.03,
+          duration: 0.6,
+          ease: 'power3.in',
+          stagger: { each: 0.02, from: 'center' },
         }, 'exit')
-        .to(lineRef.current, { scaleX: 0, opacity: 0, transformOrigin: 'right center', duration: 0.4, ease: 'power2.in' }, 'exit')
-        .to(glowRef.current, { scale: 1.8, opacity: 0, duration: 0.6, ease: 'power2.in' }, 'exit')
-        .to(splashRef.current, { opacity: 0, duration: 0.45, ease: 'power2.inOut' }, 'exit+=0.25');
+        .to([ringRef.current, ring2Ref.current], { scale: 2.4, opacity: 0, duration: 0.55, ease: 'power2.in' }, 'exit')
+        .to(glowRef.current, { scale: 2.2, opacity: 0, duration: 0.6, ease: 'power2.in' }, 'exit')
+        .to(splashRef.current, { opacity: 0, duration: 0.45, ease: 'power2.inOut' }, 'exit+=0.3');
     });
 
     return () => {
       cancelled = true;
       tl?.kill();
+      spin?.kill();
     };
   }, []);
+
+  const ringStyle = (size: string, tilt: number, colorA: string, colorB: string): React.CSSProperties => ({
+    position: 'absolute',
+    left: '50%',
+    top: '50%',
+    width: size,
+    height: size,
+    marginLeft: `calc(${size} / -2)`,
+    marginTop: `calc(${size} / -2)`,
+    borderRadius: '9999px',
+    border: '2px solid transparent',
+    borderTopColor: colorA,
+    borderRightColor: colorB,
+    boxShadow: `0 0 18px ${colorA}`,
+    transform: `rotateX(${tilt}deg)`,
+    opacity: 0,
+    willChange: 'transform, opacity',
+  });
 
   return (
     <div
       ref={splashRef}
       className="fixed inset-0 z-[100] bg-gradient-to-br from-purple-900 via-black to-pink-900 flex items-center justify-center overflow-hidden"
+      style={{ perspective: '1100px' }}
       role="status"
       aria-label={NAME}
     >
-      {/* soft glow behind the name (pre-blurred gradient, only opacity/scale animate) */}
+      {/* soft glow behind the name */}
       <div
         ref={glowRef}
         aria-hidden="true"
         className="absolute pointer-events-none"
         style={{
-          width: 'min(80vw, 560px)',
-          height: 'min(40vw, 280px)',
+          width: 'min(90vw, 640px)',
+          height: 'min(46vw, 320px)',
           borderRadius: '9999px',
           background:
-            'radial-gradient(ellipse at center, rgba(233, 213, 255, 0.22) 0%, rgba(244, 114, 182, 0.10) 40%, rgba(0, 0, 0, 0) 70%)',
+            'radial-gradient(ellipse at center, rgba(233, 213, 255, 0.24) 0%, rgba(244, 114, 182, 0.12) 40%, rgba(0, 0, 0, 0) 70%)',
           opacity: 0,
           willChange: 'transform, opacity',
         }}
       />
 
-      <div className="relative flex flex-col items-center">
+      <div ref={stageRef} className="relative" style={{ transformStyle: 'preserve-3d', willChange: 'transform' }}>
+        {/* two thin rings orbiting the name, tilted in 3D */}
+        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, transformStyle: 'preserve-3d', transform: 'rotateX(72deg)' }}>
+          <div ref={ringRef} style={ringStyle('min(78vw, 560px)', 0, 'rgba(251, 207, 232, 0.9)', 'rgba(233, 213, 255, 0.35)')} />
+        </div>
+        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, transformStyle: 'preserve-3d', transform: 'rotateX(64deg) rotateY(18deg)' }}>
+          <div ref={ring2Ref} style={ringStyle('min(66vw, 470px)', 0, 'rgba(165, 243, 252, 0.8)', 'rgba(233, 213, 255, 0.25)')} />
+        </div>
+
         <div
-          ref={nameRef}
           aria-hidden="true"
-          className="text-6xl md:text-8xl font-bold whitespace-nowrap leading-tight"
-          style={{ fontFamily: NAME_FONT, willChange: 'transform' }}
+          className="relative text-7xl sm:text-8xl md:text-9xl font-bold whitespace-nowrap leading-tight"
+          style={{ fontFamily: NAME_FONT, transformStyle: 'preserve-3d' }}
         >
           {NAME.split('').map((ch, i) => (
             <span
@@ -170,46 +219,33 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
               ref={(el) => {
                 if (el) letterRefs.current[i] = el;
               }}
-              className="inline-block"
-              style={{
-                color: letterColor(i, NAME.length),
-                textShadow: '0 0 24px rgba(255, 182, 220, 0.35)',
-                opacity: 0, // hidden until the font is ready and the animation starts
-                willChange: 'transform, opacity',
-              }}
+              className="relative inline-block"
+              style={{ transformStyle: 'preserve-3d', opacity: 0, willChange: 'transform, opacity' }}
             >
-              {ch}
+              {/* the letter's thickness: stacked copies going back into the screen */}
+              {Array.from({ length: DEPTH }, (_, k) => (
+                <span
+                  key={k}
+                  className="absolute left-0 top-0"
+                  style={{ color: depthColor(k), transform: `translateZ(${-(k + 1) * DEPTH_STEP}px)` }}
+                >
+                  {ch}
+                </span>
+              ))}
+              {/* the face */}
+              <span
+                className="relative"
+                style={{
+                  display: 'inline-block',
+                  color: letterColor(i, NAME.length),
+                  textShadow: '0 0 18px rgba(255, 182, 220, 0.45)',
+                  transform: 'translateZ(0.5px)',
+                }}
+              >
+                {ch}
+              </span>
             </span>
           ))}
-        </div>
-
-        {/* underline + sparkle */}
-        <div className="relative w-full mt-1" style={{ height: 8 }} aria-hidden="true">
-          <div
-            ref={lineRef}
-            className="absolute left-[6%] right-[6%] top-1/2 h-px"
-            style={{
-              background:
-                'linear-gradient(90deg, rgba(251, 207, 232, 0) 0%, rgba(251, 207, 232, 0.8) 20%, rgba(233, 213, 255, 0.9) 50%, rgba(165, 243, 252, 0.8) 80%, rgba(165, 243, 252, 0) 100%)',
-              transform: 'scaleX(0)',
-              willChange: 'transform',
-            }}
-          />
-          <div
-            ref={sparkRef}
-            className="absolute top-1/2 left-[6%]"
-            style={{
-              width: 8,
-              height: 8,
-              marginTop: -4,
-              marginLeft: -4,
-              borderRadius: '9999px',
-              background: 'radial-gradient(circle, #ffffff 0%, rgba(233, 213, 255, 0.9) 35%, rgba(233, 213, 255, 0) 70%)',
-              boxShadow: '0 0 12px 3px rgba(233, 213, 255, 0.55)',
-              opacity: 0,
-              willChange: 'transform, opacity',
-            }}
-          />
         </div>
       </div>
     </div>

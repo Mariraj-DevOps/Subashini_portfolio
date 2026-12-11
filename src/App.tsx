@@ -92,16 +92,16 @@ function App() {
             <section id="hero" className="min-h-screen">
               <Hero currentSection={currentSection} setCurrentSection={navigateToSection} />
             </section>
-            <section id="about" className="min-h-screen">
+            <section id="about" className="md:min-h-screen">
               <About currentSection={currentSection} setCurrentSection={navigateToSection} />
             </section>
-            <section id="skills" className="min-h-screen">
+            <section id="skills" className="md:min-h-screen">
               <Skills currentSection={currentSection} />
             </section>
-            <section id="projects" className="min-h-screen">
+            <section id="projects" className="md:min-h-screen">
               <Projects currentSection={currentSection} />
             </section>
-            <section id="contact" className="min-h-screen">
+            <section id="contact" className="md:min-h-screen">
               <Contact currentSection={currentSection} />
             </section>
           </main>

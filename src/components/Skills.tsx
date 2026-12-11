@@ -1,16 +1,14 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { gsap } from 'gsap';
+import { useBlurReveal } from '../hooks/useBlurReveal';
 import { BrainCircuit, Database, Code2, Wrench, ChevronLeft, ChevronRight } from 'lucide-react';
 
-const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: string) => void; locomotiveScroll?: any }> = ({ currentSection, setCurrentSection, locomotiveScroll }) => {
+const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: string) => void; locomotiveScroll?: any }> = () => {
   const skillsRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const sliderRef = useRef<HTMLDivElement>(null);
-  const previousSection = useRef<string>('about');
-  const animationRef = useRef<gsap.core.Timeline | null>(null);
   const sliderAnimationRef = useRef<gsap.core.Tween | null>(null);
-  const chipsAnimatedRef = useRef<boolean>(false);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
@@ -27,94 +25,25 @@ const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: s
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  // Animation setup
-  useEffect(() => {
-    gsap.set([titleRef.current, gridRef.current?.children], {
-      opacity: 0,
-      y: 30,
-      scale: 0.95
-    });
-  }, []);
 
-  // Animate the individual skill chips popping in, staggered per card
-  const animateChips = useCallback(() => {
-    const cards = gridRef.current ? Array.from(gridRef.current.children) : [];
-    cards.forEach((card) => {
-      const chips = card.querySelectorAll('.skill-chip');
+  // Soft blur-in as the title and the cards come onto the screen (chips pop in on a card's first reveal)
+  useBlurReveal(
+    () => [
+      titleRef.current,
+      ...(gridRef.current ? Array.from(gridRef.current.children) : []),
+      sliderRef.current?.parentElement?.parentElement,
+    ],
+    (el) => {
+      const chips = el.querySelectorAll('.skill-chip');
+      if (!chips.length || el.contains(sliderRef.current)) return;
       gsap.fromTo(
         chips,
         { opacity: 0, y: 8, scale: 0.85 },
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.4,
-          stagger: 0.04,
-          ease: 'back.out(1.7)',
-          delay: 0.15
-        }
+        { opacity: 1, y: 0, scale: 1, duration: 0.4, stagger: 0.04, ease: 'back.out(1.7)', delay: 0.25 }
       );
-    });
-  }, []);
-
-  // Main animation logic
-  useEffect(() => {
-    if (animationRef.current) {
-      animationRef.current.kill();
     }
+  );
 
-    if (currentSection === 'skills') {
-      animationRef.current = gsap.timeline({
-        defaults: { ease: "power2.out" }
-      });
-
-      animationRef.current
-        .to(titleRef.current, {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.2,
-          delay: 0
-        })
-        .to(gridRef.current ? Array.from(gridRef.current.children) : [], {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          stagger: {
-            each: 0.05,
-            grid: "auto",
-            from: "center"
-          },
-          duration: 0.25
-        }, "-=0.1")
-        .call(() => {
-          if (!chipsAnimatedRef.current) {
-            chipsAnimatedRef.current = true;
-            animateChips();
-          }
-        });
-    }
-    else if (previousSection.current === 'skills') {
-      animationRef.current = gsap.timeline();
-      animationRef.current.to([titleRef.current, gridRef.current?.children], {
-        opacity: 0,
-        y: 30,
-        scale: 0.95,
-        duration: 0.6,
-        stagger: 0.05,
-        ease: "sine.in"
-      });
-      chipsAnimatedRef.current = false;
-    }
-
-    previousSection.current = currentSection;
-
-    return () => {
-      if (animationRef.current) {
-        animationRef.current.kill();
-      }
-    };
-  }, [currentSection, animateChips]);
 
   // Function to update slider position
   const updateSliderPosition = useCallback((index: number) => {
@@ -252,7 +181,7 @@ const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: s
   return (
     <div
       ref={skillsRef}
-      className="min-h-screen py-20 snap-start overflow-hidden relative"
+      className="md:min-h-screen py-20 snap-start overflow-hidden relative"
     >
       {/* Background Glow Effects */}
       <div className="absolute inset-0 pointer-events-none">
@@ -264,7 +193,6 @@ const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: s
         <div
           ref={titleRef}
           className="text-center mb-12 md:mb-16"
-          style={{ opacity: 0 }}
         >
           <h2 className="text-4xl md:text-5xl text-white font-serif mb-4">
             My Skills
@@ -284,7 +212,6 @@ const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: s
             <div
               key={index}
               className="group relative flex flex-col h-full bg-white/5 backdrop-blur-md border border-white/10 rounded-xl p-7 hover:bg-white/10 hover:border-white/20 transition-all duration-500 cursor-pointer overflow-hidden"
-              style={{ opacity: 0 }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.boxShadow = `0 20px 40px -15px ${category.glow}`;
               }}

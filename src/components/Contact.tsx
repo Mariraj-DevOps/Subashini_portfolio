@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { gsap } from 'gsap';
+import { gsap } from 'gsap'; // eslint-disable-line @typescript-eslint/no-unused-vars
+import { useBlurReveal } from '../hooks/useBlurReveal';
 import { Mail, Phone, MapPin, Github, Linkedin, Instagram, Twitter, Send } from 'lucide-react';
 
 const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: string) => void; locomotiveScroll?: any }> = ({ currentSection, setCurrentSection, locomotiveScroll }) => {
@@ -19,38 +20,9 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
-  // ✨ Animations
-  useEffect(() => {
-    const elements = [
-      titleRef.current,
-      infoRef.current,
-      formRef.current,
-      footerRef.current
-    ].filter(Boolean);
 
-    gsap.set(elements, { opacity: 0, y: 30 });
-
-    if (currentSection === 'contact') {
-      gsap.to(elements, {
-        opacity: 1,
-        y: 0,
-        duration: 1,
-        stagger: 0.2,
-        ease: "sine.out",
-        delay: previousSection.current === 'projects' ? 0.4 : 0.2
-      });
-    } else if (previousSection.current === 'contact') {
-      gsap.to(elements, {
-        opacity: 0,
-        y: 30,
-        duration: 0.6,
-        stagger: 0.1,
-        ease: "sine.in"
-      });
-    }
-
-    previousSection.current = currentSection;
-  }, [currentSection]);
+  // Soft blur-in as each part comes onto the screen
+  useBlurReveal(() => [titleRef.current, infoRef.current, formRef.current, footerRef.current]);
 
   // Contact info
   const contactInfo = [
@@ -153,11 +125,11 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
     <div
       ref={contactRef}
       id="contact"
-      className="min-h-screen py-20 snap-start"
+      className="md:min-h-screen py-20 snap-start"
     >
       <div className="container mx-auto px-6">
         {/* Title */}
-        <div ref={titleRef} className="text-center mb-16" style={{ opacity: 0 }}>
+        <div ref={titleRef} className="text-center mb-16">
           <h2 className="text-5xl text-white font-serif mb-4">
             Let's Connect
           </h2>
@@ -169,7 +141,7 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
         
         <div className="grid lg:grid-cols-2 gap-16">
           {/* Contact Info */}
-          <div ref={infoRef} className="space-y-8" style={{ opacity: 0 }}>
+          <div ref={infoRef} className="space-y-8">
             <div className="space-y-6">
               <h3 className="text-2xl font-semibold text-white mb-6 font-serif">
                 Get in Touch
@@ -215,7 +187,7 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
             ref={formRef}
             onSubmit={handleSubmit}
             className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-8"
-            style={{ opacity: 0 }}
+           
           >
             <h3 className="text-2xl font-semibold text-white mb-6 font-serif">
               Send Message
@@ -302,7 +274,7 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
         <div
           ref={footerRef}
           className="mt-20 pt-8 border-t border-white/10 text-center"
-          style={{ opacity: 0 }}
+         
         >
           <p className="text-gray-400">
             © {new Date().getFullYear()} Subashini. Crafted with love and magic ✨

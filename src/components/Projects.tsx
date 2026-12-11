@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
+import { useBlurReveal } from '../hooks/useBlurReveal';
 import { ExternalLink, Github, Eye, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import zoomxImg from '../assets/img/zoomx.png';
@@ -203,67 +204,10 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  useEffect(() => {
-    gsap.set([titleRef.current, gridRef.current?.children], {
-      opacity: 0,
-      y: 50,
-      rotationY: 15,
-    });
-  }, []);
 
-  useEffect(() => {
-    if (animationRef.current) {
-      animationRef.current.kill();
-    }
 
-    if (currentSection === 'projects') {
-      animationRef.current = gsap.timeline({
-        defaults: { ease: 'back.out(1.7)' },
-      });
-
-      animationRef.current
-        .to(titleRef.current, {
-          opacity: 1,
-          y: 0,
-          rotationY: 0,
-          duration: 1,
-          delay: previousSection.current === 'skills' ? 0.4 : 0.2,
-        })
-        .to(
-          gridRef.current?.children,
-          {
-            opacity: 1,
-            y: 0,
-            rotationY: 0,
-            stagger: {
-              each: 0.15,
-              grid: 'auto',
-              from: 'center',
-            },
-            duration: 0.8,
-          },
-          '-=0.5'
-        );
-    } else if (previousSection.current === 'projects') {
-      animationRef.current = gsap.timeline();
-      animationRef.current.to([titleRef.current, gridRef.current?.children], {
-        opacity: 0,
-        y: -50,
-        rotationY: -15,
-        duration: 0.6,
-        stagger: 0.05,
-        ease: 'power1.in',
-      });
-    }
-
-    previousSection.current = currentSection;
-
-    return () => {
-      if (animationRef.current) {
-        animationRef.current.kill();
-      }
-    };
-  }, [currentSection]);
+  // Soft blur-in as the title and each project card come onto the screen
+  useBlurReveal(() => [titleRef.current, ...(gridRef.current ? Array.from(gridRef.current.children) : [])]);
 
   const projects: Project[] = [
     {
@@ -564,7 +508,7 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
     <div
       ref={projectsRef}
       id="projects"
-      className="min-h-screen py-20 snap-start"
+      className="md:min-h-screen py-20 snap-start"
       style={{ transformStyle: 'preserve-3d' }}
     >
       <div className="container mx-auto px-4 sm:px-6">
