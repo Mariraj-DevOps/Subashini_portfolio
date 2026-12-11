@@ -13,6 +13,9 @@ export const mariMessages = {
   poke: ['Hehe! 😆', 'That tickles! 🤭', 'Boop! 👉', 'Hi again! 👋'],
   drag: ['Whoa! Put me down! 😵', 'Wheee! 🎈', 'Hey, my shirt! 😳'],
   bye: ['Back to my corner! 🏃', 'Bye bye! 👋', 'Hiding again… 🙈'],
+  run: ['Wheee! 🏃', 'Zoom! 💨', 'Catch me! 😄'],
+  ask: 'Want to visit our company? 🏢',
+  yes: 'Yay! See you there 🎉',
 }
 
 export const candyMessages = {
@@ -27,4 +30,7 @@ export const candyMessages = {
   poke: ['Hehe! 😆', 'That tickles! 🤭', 'Boop! 👉', 'Hi again! 👋'],
   drag: ['Whoa! Put me down! 😵', 'Wheee! 🎈', 'Hey, my hair! 😳'],
   bye: ['Back to my corner! 🏃‍♀️', 'Bye bye! 👋', 'Hiding again… 🙈'],
+  run: ['Wheee! 🏃‍♀️', 'Zoom! 💨', 'Catch me! 😄'],
+  ask: 'Want to visit our company? 🏢',
+  yes: 'Yay! See you there 🎉',
 }

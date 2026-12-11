@@ -6,6 +6,9 @@ export interface BuddyMessages {
   poke: string[]
   drag: string[]
   bye: string[]
+  run?: string[]
+  ask?: string
+  yes?: string
 }
 
 declare const Buddy: FC<{ who?: 'mari' | 'candy'; messages: BuddyMessages }>

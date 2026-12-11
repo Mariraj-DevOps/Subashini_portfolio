@@ -14,7 +14,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { Character, CHARACTERS } from './Character.jsx'
-import { emotions, hangPose, walkPose, peekPose, POSE_KEYS, MODEL_HEIGHT } from './poses.js'
+import { emotions, hangPose, walkPose, peekPose, sitPose, POSE_KEYS, MODEL_HEIGHT } from './poses.js'
 import './buddy.css'
 
 const damp = THREE.MathUtils.damp
@@ -74,16 +74,21 @@ function Puppet({ who, state }) {
 }
 
 // ---------------------------------------------------------------------------------------------- the helper
+const COMPANY_URL = 'https://candrix-pvt-ltd.onrender.com/'
+// the width of the page without the scrollbar, so the character never sits under it
+const viewW = () => document.documentElement.clientWidth || window.innerWidth
+
 export default function Buddy({ who = 'mari', messages }) {
   const wrap = useRef(null)
   const hit = useRef(null)
   const [bubble, setBubble] = useState({ text: '', side: 'right', high: false })
+  const [asking, setAsking] = useState(false)
   const [size, setSize] = useState(layout)
   const state = useRef(null)
 
   if (!state.current) {
     state.current = {
-      mode: 'hidden', // hidden | peek | drag | land | walk
+      mode: 'hidden', // hidden | peek | drag | land | sit | ask | walk | run
       side: Math.random() < 0.5 ? 'left' : 'right',
       x: 0,
       y: 0,
@@ -107,6 +112,12 @@ export default function Buddy({ who = 'mari', messages }) {
       section: null,
       pendingSection: null,
       said: '',
+      moveDir: 1, // walking / running direction (+1 = to the right)
+      walkSpeed: 2.6, // model units per second
+      scrollAcc: 0, // pixels scrolled since it was last checked
+      lastScroll: 0,
+      lastRun: performance.now(), // time of the last run across the screen
+      jumpT: -1, // time into a jump while running (-1 = not jumping)
       size: layout(),
       invalidate: null,
     }
@@ -183,15 +194,58 @@ export default function Buddy({ who = 'mari', messages }) {
       st.mode = 'hidden'
       st.t = 0
       st.wait = seconds
+      st.poked = false
       say('')
     }
+    // walk (or run) to the nearest edge, then come back to peek again soon after
+    const goHome = (speed, text) => {
+      const vw = viewW()
+      st.side = st.x + st.size.W / 2 < vw / 2 ? 'left' : 'right'
+      st.mode = 'walk'
+      st.t = 0
+      st.walkSpeed = speed
+      st.emotion = 'calm'
+      st.emotionT = 0
+      st.poked = false
+      setAsking(false)
+      say(text || '')
+    }
+    st.goHome = goHome
+    st.say = say
+    // a little run across the screen while the page is being scrolled
+    const startRun = () => {
+      const { W, H } = st.size
+      const vw = viewW()
+      const vh = window.innerHeight
+      const from = Math.random() < 0.5 ? 'left' : 'right'
+      st.moveDir = from === 'left' ? 1 : -1
+      st.x = from === 'left' ? -W - 6 : vw + 6
+      st.y = Math.random() < 0.7 ? vh - H - 6 : clamp(vh * (0.45 + Math.random() * 0.25) - H / 2, 76, vh - H - 6)
+      st.side = from === 'left' ? 'right' : 'left' // where it ends up
+      st.mode = 'run'
+      st.t = 0
+      st.jumpT = -1
+      st.willJump = Math.random() < 0.5
+      st.lastRun = performance.now()
+      st.out = 0
+      const line = messages.run && Math.random() < 0.5 ? pick(messages.run) : ''
+      say(line)
+    }
+    const onScroll = () => {
+      const y = window.scrollY
+      st.scrollAcc += Math.abs(y - (st.lastY ?? y))
+      st.lastY = y
+      st.lastScroll = performance.now()
+    }
+    st.lastY = window.scrollY
+    window.addEventListener('scroll', onScroll, { passive: true })
 
     const step = (now) => {
       raf = requestAnimationFrame(step)
       const dt = Math.min((now - last) / 1000, 1 / 20)
       last = now
       const { W, H, ppu } = st.size
-      const vw = window.innerWidth
+      const vw = viewW()
       const vh = window.innerHeight
       st.t += dt
       st.emotionT += dt
@@ -207,7 +261,13 @@ export default function Buddy({ who = 'mari', messages }) {
         st.out = damp(st.out, 0, 10, dt)
         st.x = THREE.MathUtils.lerp(hiddenX, peekX, st.out)
         const sec = st.pendingSection
-        if (sec && st.t > 0.6) {
+        const scrolling = now - st.lastScroll < 250
+        if (!REDUCED && scrolling && st.t > 1 && st.scrollAcc > 450 && now - st.lastRun > 25000 && now > 9000) {
+          // now and then, while the page is scrolled, run across the screen (never more than every 25 s)
+          st.scrollAcc = 0
+          if (Math.random() < 0.6) startRun()
+          else st.lastRun = now - 12000
+        } else if (sec && st.t > 0.6) {
           st.pendingSection = null
           // a new section: come out on a side, sometimes switching sides
           if (Math.random() < 0.4) st.side = st.side === 'right' ? 'left' : 'right'
@@ -234,11 +294,11 @@ export default function Buddy({ who = 'mari', messages }) {
             st.t = 0.7
           }
         }
-        if (!st.hovered && st.t > st.stay) {
-          st.mode = 'hidden'
-          st.t = 0
-          st.wait = 7 + Math.random() * 8
-          say('')
+        if (st.poked && st.emotionT > 1.5) {
+          // poked: duck back behind the edge and pop out again a moment later
+          hideAfter(1.2 + Math.random() * 0.8)
+        } else if (!st.hovered && st.t > st.stay) {
+          hideAfter(7 + Math.random() * 8)
         }
       } else if (st.mode === 'drag') {
         hanging = 1
@@ -262,22 +322,59 @@ export default function Buddy({ who = 'mari', messages }) {
         // let go: drop onto the feet, then head for the nearest edge
         st.angle = damp(st.angle, 0, 9, dt)
         st.swing = 0
-        if (st.t > 0.55) {
-          st.side = st.x + W / 2 < vw / 2 ? 'left' : 'right'
-          st.mode = 'walk'
+        if (st.t > 0.55) goHome(2.6, pick(messages.bye))
+      } else if (st.mode === 'sit') {
+        // dropped in the middle of the screen: plop down flat, then stand up and ask
+        st.angle = damp(st.angle, 0, 9, dt)
+        st.swing = 0
+        if (st.t > 1.3) {
+          st.mode = 'ask'
           st.t = 0
-          feel('calm', pick(messages.bye))
+          st.scrollAcc = 0
+          st.emotion = 'wave'
+          st.emotionT = 0
+          st.poked = false
+          setBubble({ text: messages.ask || 'Want to visit our company? 🏢', side: st.side, high: false })
+          st.said = '__ask'
+          setAsking(true)
         }
+      } else if (st.mode === 'ask') {
+        if (st.emotionT > 2.2 && st.emotion === 'wave') st.emotion = 'calm'
+        // scrolling away, or no answer for a while: run back to the edge
+        if (st.scrollAcc > 40) goHome(4.4, pick(messages.bye))
+        else if (st.t > 15) goHome(2.6, pick(messages.bye))
       } else if (st.mode === 'walk') {
         walking = 1
         const dir = st.side === 'right' ? 1 : -1
-        const speed = 2.6 * ppu
+        st.moveDir = dir
+        const speed = st.walkSpeed * ppu
         st.x += dir * speed * dt
         st.phase += (speed * dt * Math.PI) / (0.2 * ppu)
         if (st.t > 1.6) say('')
         if ((dir > 0 && st.x >= hiddenX) || (dir < 0 && st.x <= hiddenX)) {
           st.out = 0
-          hideAfter(6 + Math.random() * 6)
+          // back behind the edge, and out again to peek within a couple of seconds
+          hideAfter(1.2 + Math.random() * 0.8)
+        }
+      } else if (st.mode === 'run') {
+        walking = 1
+        const speed = 4.4 * ppu
+        st.x += st.moveDir * speed * dt
+        st.phase += (speed * dt * Math.PI) / (0.26 * ppu)
+        if (st.t > 1.4) say('')
+        // one jump half way across
+        const mid = st.x + W / 2 - vw / 2
+        if (st.willJump && st.jumpT < 0 && Math.abs(mid) < speed * dt * 1.5) st.jumpT = 0
+        if (st.jumpT >= 0) {
+          st.jumpT += dt
+          if (st.jumpT > 0.6) {
+            st.jumpT = -1
+            st.willJump = false
+          }
+        }
+        if ((st.moveDir > 0 && st.x >= vw + 6) || (st.moveDir < 0 && st.x <= -W - 6)) {
+          st.out = 0
+          hideAfter(5 + Math.random() * 5)
         }
       }
 
@@ -287,18 +384,30 @@ export default function Buddy({ who = 'mari', messages }) {
       // standing and walking stay upright
       if (!hanging) st.angle = damp(st.angle, 0, 8, dt)
       const peeking = st.mode === 'peek' || st.mode === 'hidden'
-      const wantYaw = walking ? inward * -1.25 : st.mode === 'drag' ? st.yaw : peeking ? inward * 0.25 : inward * 0.4
+      const facingUs = st.mode === 'sit' || st.mode === 'ask'
+      const wantYaw = walking
+        ? st.moveDir * 1.25
+        : st.mode === 'drag'
+          ? st.yaw
+          : peeking
+            ? inward * 0.25
+            : facingUs
+              ? inward * 0.15
+              : inward * 0.4
       if (st.mode !== 'drag') st.yaw = damp(st.yaw, wantYaw, 7, dt)
       st.walk = damp(st.walk ?? 0, walking, 8, dt)
 
       let target
       if (st.hang > 0.02) target = hangPose(st.t, st.swing)
-      else if (peeking && !(st.poked && st.emotionT < 1.8)) target = peekPose(REDUCED ? 0 : st.emotionT, inward)
+      else if (peeking && !st.poked) target = peekPose(REDUCED ? 0 : st.emotionT, inward)
+      else if (st.mode === 'sit' && st.t < 1.0) target = sitPose(st.t)
+      else if (st.jumpT >= 0) target = emotions.excited(0.25)
       else {
         const ctx = { contentOnLeft: st.side === 'right' }
         target = (emotions[st.emotion] || emotions.calm)(REDUCED ? 0 : st.emotionT, ctx)
       }
-      const wp = st.walk > 0.01 ? walkPose(st.phase) : null
+      // no walking legs in the air during a jump
+      const wp = st.walk > 0.01 && st.jumpT < 0 ? walkPose(st.phase) : null
       for (const k of POSE_KEYS) {
         let v = target[k] || 0
         if (wp) v = v * (1 - st.walk) + (wp[k] || 0) * st.walk
@@ -309,19 +418,23 @@ export default function Buddy({ who = 'mari', messages }) {
       const el = wrap.current
       if (el) {
         const visible = st.mode !== 'hidden' || st.out > 0.01
-        el.style.transform = `translate3d(${st.x.toFixed(1)}px, ${st.y.toFixed(1)}px, 0)`
+        const hop = st.jumpT >= 0 ? Math.sin((st.jumpT / 0.6) * Math.PI) * 0.6 * ppu : 0
+        el.style.transform = `translate3d(${st.x.toFixed(1)}px, ${(st.y - hop).toFixed(1)}px, 0)`
         el.style.visibility = visible ? 'visible' : 'hidden'
         if (hit.current) {
           // the clickable area follows the body: around the feet when standing, under the hand when hanging
           const top = st.hang > 0.5 ? st.grabPx - 0.25 * ppu : H - MODEL_HEIGHT * ppu - 4
           hit.current.style.top = `${top}px`
-          hit.current.style.pointerEvents = visible && st.mode !== 'walk' ? 'auto' : 'none'
+          hit.current.style.pointerEvents = visible && st.mode !== 'walk' && st.mode !== 'run' ? 'auto' : 'none'
         }
         if (visible && st.invalidate) st.invalidate()
       }
     }
     raf = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(raf)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', onScroll)
+    }
   }, [messages])
 
   // ------------------------------------------------------------------ mouse and touch
@@ -332,7 +445,7 @@ export default function Buddy({ who = 'mari', messages }) {
     let down = null
 
     const onDown = (e) => {
-      if (st.mode === 'walk') return
+      if (st.mode === 'walk' || st.mode === 'run') return
       e.preventDefault()
       el.setPointerCapture(e.pointerId)
       down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false }
@@ -360,6 +473,7 @@ export default function Buddy({ who = 'mari', messages }) {
         st.said = ''
         setBubble({ text: pick(messages.drag), side: st.side, high: true })
         st.said = '__drag'
+        setAsking(false)
         document.body.classList.add('buddy-dragging')
       }
     }
@@ -369,15 +483,19 @@ export default function Buddy({ who = 'mari', messages }) {
       down = null
       document.body.classList.remove('buddy-dragging')
       if (wasDrag) {
-        st.mode = 'land'
-        st.t = 0
+        const vw = viewW()
         // it drops from the hand onto its feet (the bottom of its little canvas), staying on screen
         st.y = clamp(st.y, 70, window.innerHeight - st.size.H)
-        st.x = clamp(st.x, -st.size.W * 0.3, window.innerWidth - st.size.W * 0.7)
+        st.x = clamp(st.x, -st.size.W * 0.3, vw - st.size.W * 0.7)
+        // dropped in the middle of the screen: sit down, then stand up and ask a question
+        const mid = (st.x + st.size.W / 2) / vw
+        st.mode = mid > 0.28 && mid < 0.72 ? 'sit' : 'land'
+        st.t = 0
         setBubble({ text: '', side: st.side, high: false })
         st.said = ''
       } else {
-        // a click: a happy little reaction, and stay out a bit longer
+        // a click: a happy little reaction, then duck behind the edge and come back
+        if (st.mode === 'ask' || st.mode === 'sit') return
         st.emotion = pick(['excited', 'happy', 'shy'])
         st.emotionT = 0
         st.poked = true
@@ -385,7 +503,6 @@ export default function Buddy({ who = 'mari', messages }) {
         const text = pick(messages.poke)
         st.said = text
         setBubble({ text, side: st.side, high: st.mode === 'drag' })
-        if (st.mode === 'peek') st.stay = Math.max(st.stay, st.t + 3)
       }
     }
     const onEnter = () => (st.hovered = true)
@@ -406,6 +523,13 @@ export default function Buddy({ who = 'mari', messages }) {
     }
   }, [messages])
 
+  // the answer to "visit our company?"
+  const answer = (yes) => {
+    const st = state.current
+    if (yes) window.open(COMPANY_URL, '_blank', 'noopener,noreferrer')
+    st.goHome?.(yes ? 2.6 : 4.4, yes ? messages.yes || 'Yay! See you there 🎉' : pick(messages.bye))
+  }
+
   const { W, H, ppu } = size
   // the speech bubble sits just above the head (higher up while hanging from the hand)
   const headTop = bubble.high
@@ -414,7 +538,7 @@ export default function Buddy({ who = 'mari', messages }) {
   const camera = useMemo(() => ({ zoom: ppu, position: [0, H / 2 / ppu, 10], near: 0.1, far: 50 }), [H, ppu])
 
   return createPortal(
-    <div className="buddy" ref={wrap} style={{ width: W, height: H }} aria-hidden="true">
+    <div className="buddy" ref={wrap} style={{ width: W, height: H }} aria-hidden={asking ? undefined : 'true'}>
       <Canvas
         orthographic
         camera={camera}
@@ -440,13 +564,27 @@ export default function Buddy({ who = 'mari', messages }) {
         style={{ left: W / 2 - 0.32 * ppu, width: 0.64 * ppu, height: MODEL_HEIGHT * ppu }}
         title="Drag me!"
       />
-      <div
-        className={`buddy-bubble buddy-bubble-${bubble.high ? 'center' : bubble.side} ${bubble.text ? 'is-on' : ''}`}
-        style={{ top: headTop }}
-        key={bubble.text}
-      >
-        {bubble.text}
-      </div>
+      {asking ? (
+        <div className="buddy-ask" style={{ top: headTop }} role="dialog" aria-label={bubble.text}>
+          <p>{bubble.text}</p>
+          <div className="buddy-ask-buttons">
+            <button type="button" className="buddy-yes" onClick={() => answer(true)}>
+              Yes
+            </button>
+            <button type="button" className="buddy-no" onClick={() => answer(false)}>
+              No
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div
+          className={`buddy-bubble buddy-bubble-${bubble.high ? 'center' : bubble.side} ${bubble.text ? 'is-on' : ''}`}
+          style={{ top: headTop }}
+          key={bubble.text}
+        >
+          {bubble.text}
+        </div>
+      )}
     </div>,
     document.body,
   )

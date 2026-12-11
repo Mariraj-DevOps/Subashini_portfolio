@@ -10,6 +10,13 @@
 
 html {
   background-color: #0f0e17; /* Deep purple background */
+  /* no scrollbar (scrolling still works), so nothing covers the edge of the page */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
 }
 
 body {

@@ -172,6 +172,19 @@ export function peekPose(e, inward) {
   return o
 }
 
+// Sitting flat on the floor after a drop: legs straight out in front, hands on the floor beside the hips.
+export function sitPose(e) {
+  const o = {}
+  const breathe = Math.sin(e * 2.4)
+  leg(o, 'L', { swing: 1.4, knee: 0.08, toe: -1.15 })
+  leg(o, 'R', { swing: 1.4, knee: 0.08, toe: -1.15 })
+  arm(o, 'L', { raise: 0.28, swing: -0.25, bend: 0.15 })
+  arm(o, 'R', { raise: 0.28, swing: -0.25, bend: 0.15 })
+  body(o, { lean: -0.12 + 0.02 * breathe, tilt: 0.12 * Math.sin(e * 1.3), nod: -0.06 })
+  add(o, 'lift', -(THIGH + SHIN + 0.035) / MODEL_HEIGHT)
+  return o
+}
+
 // One walk step cycle. `phase` runs 0..2π for two steps.
 // Held up by the back of the shirt: shoulders pulled up, arms and legs dangling and kicking a little.
 // `t` = seconds since being picked up, `swing` = how fast the body is swinging (radians per second).

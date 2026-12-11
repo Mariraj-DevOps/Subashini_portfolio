@@ -55,3 +55,58 @@ body.buddy-dragging * {
 @media (max-width: 640px) {
   .buddy-bubble { max-width: 150px; font-size: 11.5px; }
 }
+
+/* "Want to visit our company?" with Yes / No, above the head after a drop in the middle */
+.buddy-ask {
+  position: absolute;
+  left: 50%;
+  width: max-content;
+  max-width: 220px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #2a2a2a;
+  font: 500 13px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  pointer-events: auto;
+  text-align: center;
+  transform: translate(-50%, -100%);
+  animation: buddy-ask-pop 0.32s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.buddy-ask p {
+  margin: 0 0 8px;
+}
+.buddy-ask-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.buddy-ask button {
+  min-width: 56px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid #d0d0d0;
+  background: #f3f3f3;
+  color: #2a2a2a;
+  font: inherit;
+  cursor: pointer;
+}
+.buddy-ask button.buddy-yes {
+  background: #2a2a2a;
+  border-color: #2a2a2a;
+  color: #ffffff;
+}
+.buddy-ask button:hover {
+  filter: brightness(0.94);
+}
+.buddy-ask button:focus-visible {
+  outline: 2px solid #6b8afd;
+  outline-offset: 2px;
+}
+@keyframes buddy-ask-pop {
+  from { opacity: 0; transform: translate(-50%, -100%) scale(0.7); }
+  to { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .buddy-ask { animation: none; }
+}
