@@ -69,9 +69,6 @@ const RIDES = {
     rumble: 0.06,
   },
 }
-// a ride at most this often, and only on a long scroll (in screen heights)
-const RIDE_EVERY = 20000
-const RIDE_SCROLL = 0.9
 // a scroll shorter than this (in screen heights) is a little scroll: only a little jump
 const LITTLE_SCROLL = 0.6
 // peeking: how far past the edge the feet stand, and how far the body leans in (model units / radians)
@@ -444,25 +441,16 @@ export default function Buddy({ who = 'mari', messages }) {
     }
     // which action for a scroll up / down; never the same one twice in a row
     const actionFor = (dir) => {
-      // a long scroll, and no ride for a while: the rocket / paper plane (not every time)
-      const now = performance.now()
-      const vh = window.innerHeight
-      const secs = Math.max(0.1, (now - st.burstStart) / 1000)
-      // far already, or going fast enough that it will be far
-      const long = Math.abs(st.burst) > vh * RIDE_SCROLL || Math.abs(st.burst) / secs > vh * 2.2
-      if (dir < 0) {
-        // going up: a superhero flight, a run or a ride (30% each), otherwise a jump or a shake
-        const r = Math.random()
-        if (r < 0.3) return 'fly'
-        if (r < 0.6) return 'run'
-        if (r < 0.9) return st.rideLoaded && st.lastKind !== 'ride' ? 'ride' : pick(['fly', 'run'])
-        return Math.random() < 0.5 ? 'hop' : 'shake'
+      // rides (rocket / paper plane) and runs most of the time; falls, dives and flights now and then
+      const canRide = st.rideLoaded && st.lastKind !== 'ride'
+      const r = Math.random()
+      if (r < 0.38) return canRide ? 'ride' : 'run'
+      if (r < 0.74) return 'run'
+      if (r < 0.92) {
+        if (dir < 0) return 'fly'
+        return Math.random() < 0.6 ? 'fall' : 'dive'
       }
-      if (long && st.rideLoaded && now - st.lastRide > RIDE_EVERY && Math.random() < 0.7) return 'ride'
-      // going down: something that goes down
-      const list = ['fall', 'dive', 'run']
-      const choices = list.filter((k) => k !== st.lastKind)
-      return pick(choices.length ? choices : list)
+      return Math.random() < 0.5 ? 'hop' : 'shake'
     }
     const idle = () => st.mode === 'hidden' || st.mode === 'peek' || st.mode === 'stand'
 
