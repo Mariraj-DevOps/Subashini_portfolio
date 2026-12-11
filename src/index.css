@@ -1,27 +1,50 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=Montserrat:wght@300;400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;500;600&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --color-primary: 236 72 153; /* pink-500 */
-  --color-secondary: 168 85 247; /* purple-500 */
-  --color-accent: 244 114 182; /* pink-400 */
+  --color-primary: 236 72 153;
+  /* pink-500 */
+  --color-secondary: 168 85 247;
+  /* purple-500 */
+  --color-accent: 244 114 182;
+  /* pink-400 */
 }
 
 html {
-  background-color: #0f0e17; /* Deep purple background */
-  /* no scrollbar (scrolling still works), so nothing covers the edge of the page */
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scroll-behavior: initial;
+  /* Lenis handles smoothing */
+  background-color: #0f0e17;
+  /* Deep purple background */
 }
 
-html::-webkit-scrollbar {
-  display: none;
+html.lenis {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+.lenis.lenis-scrolling iframe {
+  pointer-events: none;
 }
 
 body {
   font-family: 'Montserrat', sans-serif;
-  color: #fffffe; /* Off-white text */
+  color: #fffffe;
+  /* Off-white text */
   background: radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%);
 }
 
@@ -51,14 +74,17 @@ body {
 }
 
 
-/* Section animations */
-.snap-start {
-}
-
 /* Floating animation */
 @keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-15px); }
+
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-15px);
+  }
 }
 
 .float {
@@ -67,9 +93,17 @@ body {
 
 /* Twinkling stars effect */
 @keyframes twinkle {
-  0% { opacity: 0.2; }
-  50% { opacity: 1; }
-  100% { opacity: 0.2; }
+  0% {
+    opacity: 0.2;
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.2;
+  }
 }
 
 .twinkle {
@@ -88,10 +122,131 @@ body {
 
 /* Soft pulse animation */
 @keyframes pulse-soft {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.03); }
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.03);
+  }
 }
 
 .pulse-soft {
   animation: pulse-soft 4s ease-in-out infinite;
+}
+
+/* Glass Card & Project Card Hover Effects */
+.glass-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.glass-card:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 20px 60px rgba(184, 41, 255, 0.15),
+    0 0 30px rgba(255, 128, 223, 0.1);
+  border-color: rgba(184, 41, 255, 0.3);
+}
+
+.glass-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(184, 41, 255, 0.2), transparent);
+  transition: left 0.6s ease;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.glass-card:hover::before {
+  left: 100%;
+  /* Shimmer effect on hover */
+}
+
+.project-card {
+  background: rgba(255, 255, 255, 0.02);
+  backdrop-filter: blur(20px);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.project-card:hover {
+  transform: translateY(-10px) scale(1.02);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.project-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(800px circle at var(--mouse-x, 0) var(--mouse-y, 0),
+      rgba(255, 255, 255, 0.1),
+      transparent 40%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.project-card:hover::before {
+  opacity: 1;
+  /* Spotlight appears on hover */
+}
+
+/* Hide scrollbars on mobile while keeping scroll functionality */
+@media (max-width: 768px) {
+  html,
+  body,
+  [data-scroll-container],
+  .hide-scrollbar-mobile {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  [data-scroll-container]::-webkit-scrollbar,
+  .hide-scrollbar-mobile::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
+.hide-scrollbar-mobile {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.hide-scrollbar-mobile::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+/* No visible scrollbar anywhere (the page still scrolls) */
+html, body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
 }

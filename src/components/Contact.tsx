@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { Mail, Phone, MapPin, Github, Linkedin, Instagram, Twitter, Send } from 'lucide-react';
 
-const Contact: React.FC<{ currentSection: string }> = ({ currentSection }) => {
+const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: string) => void; locomotiveScroll?: any }> = ({ currentSection, setCurrentSection, locomotiveScroll }) => {
   const contactRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
   const infoRef = useRef<HTMLDivElement>(null);
@@ -77,12 +77,12 @@ const Contact: React.FC<{ currentSection: string }> = ({ currentSection }) => {
   const socialLinks = [
     {
       icon: <Github className="w-5 h-5" />,
-      href: "https://github.com/cxndymee",
+      href: "https://github.com/Gnana-Subashini",
       color: "hover:bg-gray-700 hover:text-white"
     },
     {
       icon: <Linkedin className="w-5 h-5" />,
-      href: "https://www.linkedin.com/in/gnana-subashini-r-2b09613bb?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+      href: "https://www.linkedin.com/in/gnana-subashini-r",
       color: "hover:bg-blue-600 hover:text-white"
     },
     {
@@ -94,7 +94,8 @@ const Contact: React.FC<{ currentSection: string }> = ({ currentSection }) => {
       icon: <Instagram className="w-5 h-5" />,
       href: "https://www.instagram.com/_zsubx_/",
       color: "hover:bg-pink-600 hover:text-white"
-    }
+    },
+    
   ];
 
   // Handle input change
@@ -149,7 +150,11 @@ const Contact: React.FC<{ currentSection: string }> = ({ currentSection }) => {
   };
 
   return (
-    <div ref={contactRef} id="contact" className="min-h-screen py-20 snap-start">
+    <div
+      ref={contactRef}
+      id="contact"
+      className="min-h-screen py-20 snap-start"
+    >
       <div className="container mx-auto px-6">
         {/* Title */}
         <div ref={titleRef} className="text-center mb-16" style={{ opacity: 0 }}>
@@ -161,7 +166,7 @@ const Contact: React.FC<{ currentSection: string }> = ({ currentSection }) => {
             I'd love to hear about your project or just say hello!
           </p>
         </div>
-
+        
         <div className="grid lg:grid-cols-2 gap-16">
           {/* Contact Info */}
           <div ref={infoRef} className="space-y-8" style={{ opacity: 0 }}>
@@ -303,6 +308,7 @@ const Contact: React.FC<{ currentSection: string }> = ({ currentSection }) => {
             © {new Date().getFullYear()} Subashini. Crafted with love and magic ✨
           </p>
         </div>
+        
       </div>
     </div>
   );

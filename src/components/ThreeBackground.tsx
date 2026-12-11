@@ -1,259 +1,267 @@
-import React, { useRef, useMemo, useEffect, useLayoutEffect, useState } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
+import React, { useEffect, useRef, useCallback } from 'react';
 
-/*
- * Full-screen decorative background (purple node network + floating wireframe cubes).
- * Performance notes:
- *  - all ~800 nodes are drawn with ONE InstancedMesh (previously one mesh + material each),
- *  - geometry/materials are shared, nothing is allocated inside useFrame,
- *  - connections are computed once with squared distances (no sqrt, no per-pair arrays),
- *  - motion is time/delta based so it runs at the same speed on 60/120 Hz screens,
- *  - rendering stops while the tab is hidden; with reduced motion a single static frame is drawn.
- */
+// NEURAL NETWORK BACKGROUND SYSTEM
+// - Interactive Canvas Particle System
+// - Simulates Nodes & Connections (SLAM/Graph Theory)
+// - Exact replica of the original 2D canvas behavior
 
-const NODE_COLORS = ['#8b5cf6', '#a78bfa', '#c4b5fd'];
-const GRID_SIZE = 20;
-const GRID_SPACING = 3;
-const NODE_KEEP_RATIO = 0.3;
-const MAX_LINK_DISTANCE = 6;
-const LINK_KEEP_RATIO = 0.3;
-const CURVE_SEGMENTS = 2;
+const NeuralBackground: React.FC = () => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const animationRef = useRef<number>();
 
-function createNodes(): Float32Array {
-  const pts: number[] = [];
-  const offset = 0.5;
-  for (let x = -GRID_SIZE; x <= GRID_SIZE; x += GRID_SPACING) {
-    for (let y = -GRID_SIZE; y <= GRID_SIZE; y += GRID_SPACING) {
-      for (let z = -GRID_SIZE; z <= GRID_SIZE; z += GRID_SPACING) {
-        if (Math.random() > NODE_KEEP_RATIO) continue; // sparse look
-        pts.push(
-          x + (Math.random() - 0.5) * offset,
-          y + (Math.random() - 0.5) * offset,
-          z + (Math.random() - 0.5) * offset
-        );
-      }
+  const widthRef = useRef(0);
+  const heightRef = useRef(0);
+  const particlesRef = useRef<Particle[]>([]);
+  const connectionDistance = 150;
+  const mouseDistance = 200;
+
+  // Mouse State
+  const mouse = useRef({ x: null as number | null, y: null as number | null });
+
+  class Particle {
+    x: number = 0;
+    y: number = 0;
+    vx: number = 0;
+    vy: number = 0;
+    size: number = 0;
+    color: string = '#B829FF';
+
+    constructor() {
+      this.x = Math.random() * widthRef.current;
+      this.y = Math.random() * heightRef.current;
+      this.vx = (Math.random() - 0.5) * 1.5;
+      this.vy = (Math.random() - 0.5) * 1.5;
+      this.size = Math.random() * 2 + 1;
+      this.color = '#B829FF';
     }
-  }
-  return new Float32Array(pts);
-}
 
-/** Slightly curved (quadratic bezier) links between nearby nodes. Computed once. */
-function createConnections(nodes: Float32Array): Float32Array {
-  const out: number[] = [];
-  const count = nodes.length / 3;
-  const maxSq = MAX_LINK_DISTANCE * MAX_LINK_DISTANCE;
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
 
-  for (let i = 0; i < count; i++) {
-    const x1 = nodes[i * 3], y1 = nodes[i * 3 + 1], z1 = nodes[i * 3 + 2];
-    for (let j = i + 1; j < count; j++) {
-      const x2 = nodes[j * 3], y2 = nodes[j * 3 + 1], z2 = nodes[j * 3 + 2];
-      const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
-      if (Math.abs(dx) >= MAX_LINK_DISTANCE || dx * dx + dy * dy + dz * dz >= maxSq) continue;
-      if (Math.random() > LINK_KEEP_RATIO) continue;
+      // Bounce off edges
+      if (this.x < 0 || this.x > widthRef.current) this.vx *= -1;
+      if (this.y < 0 || this.y > heightRef.current) this.vy *= -1;
 
-      for (let s = 0; s < CURVE_SEGMENTS; s++) {
-        const mx = (x1 + x2) / 2 + (Math.random() - 0.5) * 0.5;
-        const my = (y1 + y2) / 2 + (Math.random() - 0.5) * 0.5;
-        const mz = (z1 + z2) / 2 + (Math.random() - 0.5) * 0.5;
-        for (let k = 0; k < 2; k++) {
-          const t = (s + k) / CURVE_SEGMENTS;
-          const a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
-          out.push(a * x1 + b * mx + c * x2, a * y1 + b * my + c * y2, a * z1 + b * mz + c * z2);
+      // Mouse Interaction (Attraction)
+      if (mouse.current.x !== null && mouse.current.y !== null) {
+        let dx = mouse.current.x - this.x;
+        let dy = mouse.current.y - this.y;
+        let distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < mouseDistance) {
+          const forceDirectionX = dx / distance;
+          const forceDirectionY = dy / distance;
+          const force = (mouseDistance - distance) / mouseDistance;
+
+          // Slight attraction
+          if (distance > 50) {
+            this.vx += forceDirectionX * force * 0.05;
+            this.vy += forceDirectionY * force * 0.05;
+          }
         }
       }
     }
+
+    draw(ctx: CanvasRenderingContext2D) {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fillStyle = this.color;
+      ctx.fill();
+    }
   }
-  return new Float32Array(out);
+
+  const initParticles = useCallback(() => {
+    particlesRef.current = [];
+    // Adjust count based on screen size - more conservative for performance
+    const isMobile = window.innerWidth < 768;
+    let count = (widthRef.current * heightRef.current) / 15000;
+    if (isMobile) {
+      count = Math.min(count, 40); // Max 40 particles on mobile
+    } else {
+      count = Math.min(count, 120); // Max 120 on desktop
+    }
+    if (count < 30) count = 30; // Min 30
+
+    for (let i = 0; i < count; i++) {
+      particlesRef.current.push(new Particle());
+    }
+  }, []);
+
+  const connect = useCallback((ctx: CanvasRenderingContext2D) => {
+    let opacity = 1;
+    const particles = particlesRef.current;
+    for (let a = 0; a < particles.length; a++) {
+      for (let b = a; b < particles.length; b++) {
+        let dx = particles[a].x - particles[b].x;
+        let dy = particles[a].y - particles[b].y;
+        let distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < connectionDistance) {
+          opacity = 1 - (distance / connectionDistance);
+          ctx.strokeStyle = 'rgba(184, 41, 255, ' + opacity * 0.5 + ')'; // Purple lines
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(particles[a].x, particles[a].y);
+          ctx.lineTo(particles[b].x, particles[b].y);
+          ctx.stroke();
+        }
+      }
+
+      // Connect to mouse
+      if (mouse.current.x !== null && mouse.current.y !== null) {
+        let dx = particles[a].x - mouse.current.x;
+        let dy = particles[a].y - mouse.current.y;
+        let distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < mouseDistance) {
+          opacity = 1 - (distance / mouseDistance);
+          ctx.strokeStyle = 'rgba(112, 0, 255, ' + opacity + ')'; // Electric Purple mouse lines
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(particles[a].x, particles[a].y);
+          ctx.lineTo(mouse.current.x, mouse.current.y);
+          ctx.stroke();
+        }
+      }
+    }
+  }, []);
+
+  const animate = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d', { alpha: false }); // Optimization: set alpha to false if background is solid
+    if (!ctx) return;
+
+    // We can use a slightly darker clear to avoid flash
+    ctx.fillStyle = '#070014';
+    ctx.fillRect(0, 0, widthRef.current, heightRef.current);
+
+    const particles = particlesRef.current;
+    for (let i = 0; i < particles.length; i++) {
+      particles[i].update();
+      particles[i].draw(ctx);
+    }
+    connect(ctx);
+
+    animationRef.current = requestAnimationFrame(animate);
+  }, [connect]);
+
+  const resize = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    widthRef.current = window.innerWidth;
+    heightRef.current = window.innerHeight;
+    canvas.width = widthRef.current;
+    canvas.height = heightRef.current;
+    initParticles();
+  }, [initParticles]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    // Mouse event handlers
+    const handleMouseMove = (e: MouseEvent) => {
+      mouse.current.x = e.clientX;
+      mouse.current.y = e.clientY;
+    };
+
+    const handleMouseOut = () => {
+      mouse.current.x = null;
+      mouse.current.y = null;
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseout', handleMouseOut);
+    window.addEventListener('resize', resize);
+
+    // Initialize
+    resize();
+    animate();
+
+    // Cleanup
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseout', handleMouseOut);
+      window.removeEventListener('resize', resize);
+      if (animationRef.current) {
+        cancelAnimationFrame(animationRef.current);
+      }
+    };
+  }, [resize, animate]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '100%',
+        height: '100%',
+        display: 'block',
+        zIndex: 0,
+        pointerEvents: 'none' // Changed to 'none' to allow clicking through
+      }}
+    />
+  );
+};
+
+interface ThreeBackgroundProps {
+  currentSection?: string;
+  isSplashComplete?: boolean;
 }
 
-const Nodes: React.FC<{ positions: Float32Array }> = ({ positions }) => {
-  const meshRef = useRef<THREE.InstancedMesh>(null!);
-  const count = positions.length / 3;
-  const geometry = useMemo(() => new THREE.OctahedronGeometry(0.15, 0), []);
-  const material = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.7 }), []);
-
-  useLayoutEffect(() => {
-    const mesh = meshRef.current;
-    const color = new THREE.Color();
-    const m = new THREE.Matrix4();
-    for (let i = 0; i < count; i++) {
-      m.makeTranslation(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
-      mesh.setMatrixAt(i, m);
-      mesh.setColorAt(i, color.set(NODE_COLORS[i % 3]));
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [positions, count]);
-
-  useEffect(
-    () => () => {
-      geometry.dispose();
-      material.dispose();
-    },
-    [geometry, material]
-  );
-
-  // Pulse: write the uniform scale straight into the instance matrices (no allocations).
-  useFrame((state) => {
-    const t = state.clock.elapsedTime * 2;
-    const arr = meshRef.current.instanceMatrix.array as Float32Array;
-    for (let i = 0; i < count; i++) {
-      const s = Math.sin(t + i * 0.1) * 0.1 + 0.2;
-      const o = i * 16;
-      arr[o] = s;
-      arr[o + 5] = s;
-      arr[o + 10] = s;
-    }
-    meshRef.current.instanceMatrix.needsUpdate = true;
-  });
-
-  return <instancedMesh ref={meshRef} args={[geometry, material, count]} frustumCulled={false} />;
-};
-
-const FloatingCubes: React.FC = () => {
-  const cubesRef = useRef<THREE.Group>(null!);
-
-  const geometry = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
-  const materials = useMemo(
-    () =>
-      ['#7c3aed', '#8b5cf6'].map(
-        (color) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.15, wireframe: true })
-      ),
-    []
-  );
-
-  const cubes = useMemo(
-    () =>
-      Array.from({ length: 15 }, () => ({
-        position: [
-          (Math.random() - 0.5) * 25,
-          (Math.random() - 0.5) * 25,
-          (Math.random() - 0.5) * 25,
-        ] as [number, number, number],
-        rotation: [Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI] as [
-          number,
-          number,
-          number,
-        ],
-        scale: 0.3 + Math.random() * 0.7,
-      })),
-    []
-  );
-
-  useEffect(
-    () => () => {
-      geometry.dispose();
-      materials.forEach((m) => m.dispose());
-    },
-    [geometry, materials]
-  );
-
-  useFrame((state, delta) => {
-    const f = Math.min(delta, 0.1) * 60; // frame-rate independent (tuned for 60 fps)
-    const t = state.clock.elapsedTime * 0.5;
-    const children = cubesRef.current.children;
-    for (let i = 0; i < children.length; i++) {
-      const cube = children[i];
-      cube.rotation.x += 0.005 * f;
-      cube.rotation.y += 0.003 * f;
-      cube.position.y += Math.sin(t + i) * 0.003 * f; // gentle floating motion
-    }
-  });
-
-  return (
-    <group ref={cubesRef}>
-      {cubes.map((cube, i) => (
-        <mesh
-          key={i}
-          geometry={geometry}
-          material={materials[i % 2]}
-          position={cube.position}
-          rotation={cube.rotation}
-          scale={cube.scale}
-        />
-      ))}
-    </group>
-  );
-};
-
-const GeometricGridNetwork: React.FC = () => {
-  const gridRef = useRef<THREE.Group>(null!);
-  const lineMaterialRef = useRef<THREE.LineBasicMaterial>(null!);
-
-  const nodes = useMemo(createNodes, []);
-  const connections = useMemo(() => createConnections(nodes), [nodes]);
-
-  useFrame((state, delta) => {
-    const t = state.clock.elapsedTime;
-    gridRef.current.rotation.x = Math.sin(t * 0.05) * 0.05;
-    gridRef.current.rotation.y += 0.0002 * Math.min(delta, 0.1) * 60;
-    lineMaterialRef.current.opacity = 0.3 + Math.sin(t * 1.5) * 0.1;
-  });
-
-  return (
-    <group ref={gridRef}>
-      <lineSegments frustumCulled={false}>
-        <bufferGeometry>
-          <bufferAttribute
-            attach="attributes-position"
-            count={connections.length / 3}
-            array={connections}
-            itemSize={3}
-          />
-        </bufferGeometry>
-        <lineBasicMaterial ref={lineMaterialRef} color="#7c3aed" transparent opacity={0.3} />
-      </lineSegments>
-
-      <Nodes positions={nodes} />
-      <FloatingCubes />
-    </group>
-  );
-};
-
-const usePageVisible = () => {
-  const [visible, setVisible] = useState(() => !document.hidden);
-  useEffect(() => {
-    const onChange = () => setVisible(!document.hidden);
-    document.addEventListener('visibilitychange', onChange);
-    return () => document.removeEventListener('visibilitychange', onChange);
-  }, []);
-  return visible;
-};
-
-const ThreeBackground: React.FC = () => {
-  const visible = usePageVisible();
-  const reducedMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
-
+const ThreeBackground: React.FC<ThreeBackgroundProps> = ({ currentSection: _currentSection, isSplashComplete: _isSplashComplete }) => {
   return (
     <>
-      <div className="fixed inset-0 z-0 w-full h-full pointer-events-none" aria-hidden="true">
-        <Canvas
-          camera={{ position: [0, 0, 30], fov: 60, near: 0.1, far: 1000 }}
-          gl={{
-            antialias: false, // only thin lines / tiny shapes: MSAA is not worth its cost here
-            alpha: false,
-            powerPreference: 'default',
-            stencil: false,
-            depth: true,
+      {/* Neural Network Canvas Background - Fixed position ensures it stays during scroll */}
+      <div
+        style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          width: '100%',
+          height: '100%',
+          zIndex: 0,
+          overflow: 'hidden',
+          pointerEvents: 'none',
+          backgroundColor: '#070014' // Deep dark purple base
+        }}
+      >
+        {/* Purple glow behind canvas */}
+        <div
+          style={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: '100vw',
+            height: '100vh',
+            background: 'radial-gradient(circle, rgba(112, 0, 255, 0.15) 0%, rgba(112, 0, 255, 0) 60%)',
+            zIndex: -1,
           }}
-          dpr={[1, 1.5]}
-          frameloop={!visible ? 'never' : reducedMotion ? 'demand' : 'always'}
-        >
-          <color attach="background" args={['#0a0a0f']} />
-          <GeometricGridNetwork />
-          {/* Subtle fog for depth */}
-          <fog attach="fog" args={['#0a0a0f', 20, 50]} />
-        </Canvas>
+        />
+        <NeuralBackground />
       </div>
 
-      {/* Soft vignette */}
+      {/* Subtle gradient overlay for depth - Also fixed */}
       <div
         className="fixed inset-0 w-full h-full pointer-events-none"
-        aria-hidden="true"
         style={{
-          background: 'radial-gradient(ellipse at center, transparent 40%, rgba(10, 10, 15, 0.95) 100%)',
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'radial-gradient(ellipse at center, transparent 40%, rgba(10, 0, 20, 0.85) 100%)',
           zIndex: 1,
+          pointerEvents: 'none'
         }}
       />
     </>

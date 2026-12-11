@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import SplashScreen from './components/SplashScreen';
 import Navigation from './components/Navigation';
 import Hero from './components/Hero';
@@ -6,104 +6,114 @@ import About from './components/About';
 import Skills from './components/Skills';
 import Projects from './components/Projects';
 import Contact from './components/Contact';
-import { gsap } from 'gsap';
+import ThreeBackground from './components/ThreeBackground';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { initSmoothScroll } from './lib/smoothScroll';
 import { candyMessages } from './buddy/messages';
 
-gsap.registerPlugin(ScrollTrigger);
-
-// The WebGL background is loaded in its own chunk so it never blocks first paint.
+// the little 3D helper (Candy) is loaded after the page itself
 const Buddy = lazy(() => import('./buddy/Buddy'));
-const ThreeBackground = lazy(() => import('./components/ThreeBackground'));
-
-const SECTIONS = ['hero', 'about', 'skills', 'projects', 'contact'];
 
 function App() {
   const [showSplash, setShowSplash] = useState(true);
+  const [contentVisible, setContentVisible] = useState(false);
   const [currentSection, setCurrentSection] = useState('hero');
+  const isProgrammaticScrollRef = useRef(false);
+  const programmaticScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const navigateToSection = (section: string) => {
+    isProgrammaticScrollRef.current = true;
+    setCurrentSection(section);
+    if (programmaticScrollTimerRef.current) {
+      clearTimeout(programmaticScrollTimerRef.current);
+    }
+    programmaticScrollTimerRef.current = setTimeout(() => {
+      isProgrammaticScrollRef.current = false;
+    }, 1000);
+  };
 
   useEffect(() => {
-    document.body.style.overflow = 'hidden';
+    if (showSplash) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'auto';
 
-    const timer = setTimeout(() => {
-      document.body.style.overflow = '';
-      setShowSplash(false);
-    }, 2500);
-
-    return () => {
-      clearTimeout(timer);
-      document.body.style.overflow = '';
-    };
-  }, []);
-
-  // Smooth scrolling (Lenis) once the splash screen is gone.
-  useEffect(() => {
-    if (showSplash) return;
-    return initSmoothScroll();
+      setTimeout(() => {
+        setContentVisible(true);
+        ScrollTrigger.refresh();
+      }, 100);
+    }
   }, [showSplash]);
 
-  // Track the active section for the navigation and the section entrance animations.
   useEffect(() => {
     if (showSplash) return;
 
-    const triggers = SECTIONS.map((section) =>
+    const sections = ['hero', 'about', 'skills', 'projects', 'contact'];
+
+    sections.forEach((section) => {
       ScrollTrigger.create({
         trigger: `#${section}`,
         start: 'top center',
         end: 'bottom center',
-        onToggle: (self) => {
-          if (self.isActive) setCurrentSection(section);
+        onEnter: () => {
+          if (!isProgrammaticScrollRef.current) setCurrentSection(section);
         },
-      })
-    );
-    // Positions can shift once web fonts and images have loaded.
-    const refresh = () => ScrollTrigger.refresh();
-    document.fonts?.ready.then(refresh);
-    window.addEventListener('load', refresh);
+        onEnterBack: () => {
+          if (!isProgrammaticScrollRef.current) setCurrentSection(section);
+        },
+        markers: false,
+      });
+    });
 
     return () => {
-      triggers.forEach((t) => t.kill());
-      window.removeEventListener('load', refresh);
+      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
     };
   }, [showSplash]);
 
   return (
-    <>
-      {/* Mounted once and kept across the splash -> page switch (one WebGL context). */}
-      <Suspense fallback={null}>
-        <ThreeBackground />
-      </Suspense>
+    <div className="relative min-h-screen bg-black overflow-x-hidden">
+      <ThreeBackground currentSection={currentSection} />
 
-      {showSplash ? (
+      {showSplash && (
         <SplashScreen onComplete={() => setShowSplash(false)} />
-      ) : (
-        <div className="relative min-h-screen overflow-x-clip">
-          <Navigation currentSection={currentSection} />
+      )}
 
+      {!showSplash && (
+        <Navigation
+          currentSection={currentSection}
+          setCurrentSection={navigateToSection}
+        />
+      )}
+
+      <div
+        className={`transition-opacity duration-1000 ${contentVisible ? 'opacity-100' : 'opacity-0'}`}
+      >
+        {!showSplash && (
           <main className="relative z-10">
-            <section id="hero">
-              <Hero currentSection={currentSection} />
+            <section id="hero" className="min-h-screen">
+              <Hero currentSection={currentSection} setCurrentSection={navigateToSection} />
             </section>
-            <section id="about">
-              <About currentSection={currentSection} />
+            <section id="about" className="min-h-screen">
+              <About currentSection={currentSection} setCurrentSection={navigateToSection} />
             </section>
-            <section id="skills">
+            <section id="skills" className="min-h-screen">
               <Skills currentSection={currentSection} />
             </section>
-            <section id="projects">
+            <section id="projects" className="min-h-screen">
               <Projects currentSection={currentSection} />
             </section>
-            <section id="contact">
+            <section id="contact" className="min-h-screen">
               <Contact currentSection={currentSection} />
             </section>
           </main>
-          <Suspense fallback={null}>
-            <Buddy who="candy" messages={candyMessages} />
-          </Suspense>
-        </div>
+        )}
+      </div>
+
+      {!showSplash && (
+        <Suspense fallback={null}>
+          <Buddy who="candy" messages={candyMessages} />
+        </Suspense>
       )}
-    </>
+    </div>
   );
 }
 

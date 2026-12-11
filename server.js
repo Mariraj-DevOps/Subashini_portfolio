@@ -18,14 +18,14 @@ app.post("/send-mail", async (req, res) => {
       port: 587,
       secure: false,               // true for 465, false for 587
       auth: {
-        user: process.env.MAIL_USER,
-        pass: process.env.MAIL_PASS,
+        user: "cxndy.mee@gmail.com",      // your Gmail
+        pass: "hrimvokdbhuclkae",        // Gmail App Password (NOT normal password)
       },
     });
 
     await transporter.sendMail({
-  from: process.env.MAIL_USER,
-  to: process.env.MAIL_TO || process.env.MAIL_USER,
+  from: "cxndy.mee@gmail.com",
+  to: "ranimeerainmee@gmail.com",
   subject,
   text: `Message from: ${name} (${email})\n\n${message}`,
   html: `<p><b>From:</b> ${name} (${email})</p><p>${message}</p>`,

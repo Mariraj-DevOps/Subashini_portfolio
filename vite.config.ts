@@ -11,12 +11,9 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       output: {
-        // Function form: only modules that are actually imported end up in these chunks
-        // (the object form pulled all of @react-three/drei into the bundle although it is unused).
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return;
-          if (/[\\/]node_modules[\\/](three|@react-three)[\\/]/.test(id)) return 'three';
-          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'vendor';
+        manualChunks: {
+          vendor: ['react', 'react-dom'],
+          three: ['three', '@react-three/fiber', '@react-three/drei']
         }
       }
     }

@@ -429,14 +429,20 @@ export default function Buddy({ who = 'mari', messages }) {
     const idle = () => st.mode === 'hidden' || st.mode === 'peek' || st.mode === 'stand'
 
     // keep track of the scrolling: which way, since when, and how far in this stretch
-    const onScroll = () => {
+    // pages that scroll with Locomotive Scroll do not move the window: they send 'buddy-scroll' with the position
+    const onScroll = (e) => {
       const now = performance.now()
-      const y = window.scrollY
+      const y = typeof e?.detail === 'number' ? e.detail : window.scrollY
       const dy = y - (st.lastY ?? y)
       st.lastY = y
       if (!dy) return
       st.scrollAcc += Math.abs(dy)
       if (now < st.navUntil) return
+      // the last tiny steps of a smooth scroll easing out do not count as still scrolling
+      if (Math.abs(dy) < 1.5 && now - st.lastScrollAt < 500) {
+        st.burst += dy
+        return
+      }
       if (now - st.lastScrollAt > 500 || Math.sign(dy) !== st.scrollDir) {
         st.burst = 0
         st.burstStart = now
@@ -448,6 +454,7 @@ export default function Buddy({ who = 'mari', messages }) {
     }
     st.lastY = window.scrollY
     window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('buddy-scroll', onScroll)
 
     // jumping with the menu: the page tells us where it is going
     const onNav = (e) => {
@@ -786,6 +793,7 @@ export default function Buddy({ who = 'mari', messages }) {
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('buddy-scroll', onScroll)
       window.removeEventListener('buddy-nav', onNav)
     }
   }, [messages, who])
