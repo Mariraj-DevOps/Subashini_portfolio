@@ -280,3 +280,24 @@ export function rocketPose(t) {
   add(o, 'lift', -(THIGH + SHIN + 0.035) / MODEL_HEIGHT)
   return o
 }
+
+// Dancing in the middle of the screen: one arm punching up overhead, the other hand on the hip, swapping on
+// every beat, with a bounce, a knee lift and swinging hips.
+export function dancePose(t) {
+  const o = {}
+  const beat = t * 2.2 // beats
+  const k = beat % 1
+  const left = Math.floor(beat) % 2 === 0
+  const up = Math.sin(Math.min(1, k * 2.5) * Math.PI * 0.5) // arm shoots up quickly, then holds
+  const upArm = left ? 'L' : 'R'
+  const hipArm = left ? 'R' : 'L'
+  arm(o, upArm, { raise: 0.5 + 1.9 * up, swing: 0.25, bend: 0.5 - 0.25 * up, wrist: 0.3 * up })
+  arm(o, hipArm, { raise: 0.55, swing: -0.15, bend: 1.7, lift: -0.5 })
+  // knee lift on the same side as the raised arm
+  const kneeUp = Math.sin(k * Math.PI)
+  leg(o, upArm, { swing: 0.7 * kneeUp, knee: 1.3 * kneeUp })
+  const bounce = Math.abs(Math.sin(beat * Math.PI))
+  const side = left ? 1 : -1
+  body(o, { jump: 0.06 * bounce, tilt: 0.18 * side, side: 0.14 * side, hipTwist: 0.3 * side, nod: -0.06, sway: 0.1 * side })
+  return o
+}
