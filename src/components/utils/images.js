@@ -5,8 +5,8 @@ export const getImageUrl = (path) => {
 };
 
 // Or import all images if you prefer
-import profile from '../../public/img/heropic2.png';
-import aboutpic from '../../public/img/aboutpic1.png';
+import profile from '../../public/img/heropic2.webp';
+import aboutpic from '../../public/img/aboutpic1.webp';
 import comingsoon from '../../public/img/comingsoon.jpg';
 import zoomx from '../../public/img/zoomx.png';
 

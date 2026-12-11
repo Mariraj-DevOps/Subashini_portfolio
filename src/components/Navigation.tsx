@@ -51,7 +51,6 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLUListElement>(null);
   const filterRef = useRef<HTMLSpanElement>(null);
-  const textRef = useRef<HTMLSpanElement>(null);
   const [activeIndex, setActiveIndex] = useState<number>(initialActiveIndex);
   const isAnimatingRef = useRef(false);
 
@@ -124,7 +123,7 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
   };
 
   const updateEffectPosition = (element: HTMLElement) => {
-    if (!containerRef.current || !filterRef.current || !textRef.current) return;
+    if (!containerRef.current || !filterRef.current) return;
     const containerRect = containerRef.current.getBoundingClientRect();
     const pos = element.getBoundingClientRect();
     const styles = {
@@ -134,8 +133,6 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
       height: `${pos.height}px`
     };
     Object.assign(filterRef.current.style, styles);
-    Object.assign(textRef.current.style, styles);
-    textRef.current.innerText = element.innerText;
   };
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>, index: number) => {
@@ -150,12 +147,6 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
     if (filterRef.current) {
       const particles = filterRef.current.querySelectorAll('.particle');
       particles.forEach(p => filterRef.current!.removeChild(p));
-    }
-
-    if (textRef.current) {
-      textRef.current.classList.remove('active');
-      void textRef.current.offsetWidth;
-      textRef.current.classList.add('active');
     }
 
     if (filterRef.current) {
@@ -195,7 +186,6 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
     const activeLi = navRef.current.querySelectorAll('li')[activeIndex] as HTMLElement;
     if (activeLi) {
       updateEffectPosition(activeLi);
-      textRef.current?.classList.add('active');
     }
     const resizeObserver = new ResizeObserver(() => {
       const currentActiveLi = navRef.current?.querySelectorAll('li')[activeIndex] as HTMLElement;
@@ -229,14 +219,6 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
             display: grid;
             place-items: center;
             z-index: 1;
-          }
-          
-          .gooey-nav-root .effect.text {
-            color: #1a0b2e;
-            font-weight: 500;
-            transition: color 0.3s ease;
-            white-space: nowrap;
-            z-index: 3;
           }
           
           .gooey-nav-root .effect.filter {
@@ -428,14 +410,38 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
             color: #1a0b2e !important;
           }
           
-          .gooey-nav-root.mobile li.active a {
-            color: transparent !important;
+          /* The active label is rendered by the link itself, on top of the pill,
+             so it can never go missing (the old overlay copied innerText while the
+             closed menu was visibility:hidden, which yields an empty string). */
+          .gooey-nav-root li.active a {
+            color: #1a0b2e !important;
+            font-weight: 600;
           }
-          
-          .gooey-nav-root.mobile .effect.text {
-            font-size: 1rem;
-            white-space: nowrap;
-            font-weight: 500;
+
+          /* Mobile items ease in when the menu opens. Transitions (not one-shot
+             keyframes) always settle on the open state, even on rapid toggles. */
+          .gooey-nav-root.mobile li {
+            opacity: 0;
+            transform: translate3d(0, 10px, 0);
+            transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+          }
+
+          .gooey-nav-root.mobile.open li {
+            opacity: 1;
+            transform: none;
+          }
+
+          .gooey-nav-root.mobile.open li:nth-child(2) { transition-delay: 0.04s; }
+          .gooey-nav-root.mobile.open li:nth-child(3) { transition-delay: 0.08s; }
+          .gooey-nav-root.mobile.open li:nth-child(4) { transition-delay: 0.12s; }
+          .gooey-nav-root.mobile.open li:nth-child(5) { transition-delay: 0.16s; }
+
+          @media (prefers-reduced-motion: reduce) {
+            .gooey-nav-root.mobile li {
+              transform: none;
+              transition: opacity 0.2s ease;
+              transition-delay: 0s !important;
+            }
           }
           
           .gooey-nav-root.mobile .effect.filter::after {
@@ -449,7 +455,7 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
         `}
       </style>
       <div
-        className={`relative gooey-nav-root ${isMobile ? 'mobile' : ''}`}
+        className={`relative gooey-nav-root ${isMobile ? 'mobile' : ''} ${isMobile && isOpen ? 'open' : ''}`}
         ref={containerRef}
       >
         <nav className="flex relative" style={{ transform: 'translate3d(0,0,0.01px)' }}>
@@ -475,10 +481,10 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
                   onKeyDown={(e) => handleKeyDown(e, index)}
                   className={`outline-none inline-block transition-all duration-300 ${isMobile ? 'py-2 px-4 w-full text-base' : 'py-2 px-4 text-sm font-medium'
                     }`}
+                  aria-current={activeIndex === index ? 'page' : undefined}
                   style={{
-                    // FIX: Make active text transparent so only the overlay shows
                     color: activeIndex === index
-                      ? 'transparent'
+                      ? '#1a0b2e'
                       : 'rgba(255, 255, 255, 0.85)',
                     position: 'relative',
                     zIndex: 10
@@ -491,7 +497,6 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
           </ul>
         </nav>
         <span className="effect filter" ref={filterRef} />
-        <span className="effect text" ref={textRef} />
       </div>
     </>
   );

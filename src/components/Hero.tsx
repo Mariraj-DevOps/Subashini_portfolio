@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Mail, FolderKanban } from 'lucide-react';
-import heroPic from "../assets/img/heropic2.png";
+import heroPic from "../assets/img/heropic2.webp";
 
 // Register ScrollTrigger plugin
 gsap.registerPlugin(ScrollTrigger);
@@ -369,7 +369,7 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
             ref={imageContainerRef}
             className="flex justify-center lg:justify-end order-1 lg:order-2"
           >
-            <div ref={imageRef} className="transform-style-preserve-3d">
+            <div ref={imageRef} className="transform-style-preserve-3d" data-buddy-perch="0.62,0.28">
               <img
                 src={heroPic}
                 alt="Subashini"
@@ -393,7 +393,7 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
               <p className="text-xl sm:text-2xl text-pink-200 font-serif">
                 Hello, I'm
               </p>
-              <div className="relative inline-block lg:block">
+              <div className="relative inline-block lg:block" data-buddy-perch-text="0.4">
                 {/* ScrollFloat animates each character with the shiny effect applied to each character */}
                 <ScrollFloat
                   text="Subashini"

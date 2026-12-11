@@ -315,3 +315,26 @@ export function hipRollPose(t) {
   body(o, { crouch: 0.14, hipTwist: 0.6 * s, side: 0.22 * c, tilt: -0.14 * c, lean: 0.06 * c, sway: 0.22 * s, nod: -0.04 })
   return o
 }
+
+// Sitting on the top of a heading or a picture: legs hanging over the edge and swinging, hands on the ledge.
+export function perchPose(t) {
+  const o = {}
+  const sw = Math.sin(t * 2.6)
+  leg(o, 'L', { swing: 1.45, knee: 1.3 + 0.28 * sw, toe: 0.25 })
+  leg(o, 'R', { swing: 1.45, knee: 1.3 - 0.28 * sw, toe: 0.25 })
+  arm(o, 'L', { raise: 0.34, swing: -0.12, bend: 0.2 })
+  arm(o, 'R', { raise: 0.34, swing: -0.12, bend: 0.2 })
+  body(o, { lean: 0.04, nod: -0.05 + 0.03 * Math.sin(t * 1.3), tilt: 0.07 * Math.sin(t * 0.9) })
+  add(o, 'lift', -(THIGH + SHIN + 0.035) / MODEL_HEIGHT)
+  return o
+}
+
+// Dizzy after a fall: the head rolls round, the body wobbles, arms loose.
+export function dizzyPose(t) {
+  const o = {}
+  const a = t * 5.2
+  arm(o, 'L', { raise: 0.32 + 0.1 * Math.sin(a), bend: 0.35 })
+  arm(o, 'R', { raise: 0.32 + 0.1 * Math.cos(a), bend: 0.35 })
+  body(o, { crouch: 0.08, nod: 0.12 * Math.cos(a), tilt: 0.24 * Math.sin(a), side: 0.09 * Math.sin(a + 0.6), sway: 0.07 * Math.sin(a * 0.5) })
+  return o
+}

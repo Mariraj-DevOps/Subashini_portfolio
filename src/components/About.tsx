@@ -3,7 +3,7 @@ import { gsap } from "gsap";
 import { User, Briefcase, GraduationCap, Heart, Sparkles, Zap } from "lucide-react";
 
 // ✅ VITE-SAFE IMAGE IMPORT (NO 404 ON VERCEL)
-import aboutPic from "../assets/img/aboutpic1.png";
+import aboutPic from "../assets/img/aboutpic1.webp";
 import SubaResume from "../assets/resume/Suba Resume.pdf";
 
 interface AboutProps {

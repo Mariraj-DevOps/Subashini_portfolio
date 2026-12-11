@@ -6,14 +6,14 @@
 // - Drag it with the mouse (or a finger): it dangles from the back of its shirt and swings as you move it.
 //   Let go and it runs back to the nearest edge, hides, and comes out again to stand there.
 //   Let go in the middle of the screen and it sits down, stands up and asks whether you want to visit the company.
-// - While the page is scrolling it keeps busy: going down it falls, dives or runs across the bottom; going up
-//   it flies like a superhero. A long scroll now and then gets a ride (Candy on a rocket, Mari on a paper plane).
-//   A little scroll only gets a little jump out of an edge, or it stands beside the edge and shakes a little.
-// - Left alone for a while it steps out and stands beside the edge; a bit longer and it walks to the middle,
-//   dances, and asks whether you want to visit the company.
-//   When the page stops, it peeks out and says something about the section in view.
-//   Jumping with the menu: far down it falls with the page, a nearby section gets a hop, a section above
-//   gets a flight up.
+// - A scroll that starts after a pause of 2 seconds or more gets an action: mostly a ride (Candy on a rocket,
+//   Mari on a paper plane), sometimes a run across the screen, now and then (going down) a fall that ends
+//   dizzy with stars round the head. Scrolling again soon after only gets a casual glance up or down.
+// - When the page stops near a heading or a picture, it may jump up and sit on it, legs swinging.
+// - Jumping with the menu: a nearby section gets a jump (and it stays out), further down mostly a ride,
+//   sometimes a run or a fall; further up a ride.
+// - Left alone for a while it steps out and stands beside the edge; a bit longer and it walks to the middle
+//   and asks whether you want to visit the company.
 //
 // It is drawn in its own small canvas that only renders while it is on screen, and only its body takes
 // mouse clicks, so it never gets in the way of the page.
@@ -30,11 +30,10 @@ import {
   peekPose,
   sitPose,
   fallPose,
-  flyPose,
   rocketPose,
   ridePose,
-  dancePose,
-  hipRollPose,
+  perchPose,
+  dizzyPose,
   POSE_KEYS,
   MODEL_HEIGHT,
 } from './poses.js'
@@ -69,8 +68,10 @@ const RIDES = {
     rumble: 0.06,
   },
 }
-// a scroll shorter than this (in screen heights) is a little scroll: only a little jump
-const LITTLE_SCROLL = 0.6
+// a scroll that starts after a pause this long (ms) gets an action; sooner, only a glance
+const ACTION_GAP = 2000
+// sitting on a heading / picture: how high the body sits inside its canvas (model units)
+const PERCH_ELEV = 0.24
 // peeking: how far past the edge the feet stand, and how far the body leans in (model units / radians)
 const PEEK_OUT = 0.28
 const PEEK_LEAN = 0.34
@@ -168,6 +169,7 @@ export default function Buddy({ who = 'mari', messages }) {
   const wrap = useRef(null)
   const hit = useRef(null)
   const bubbleEl = useRef(null)
+  const starsEl = useRef(null)
   const [bubble, setBubble] = useState({ text: '', side: 'right', high: false })
   const [asking, setAsking] = useState(false)
   const [withRide, setWithRide] = useState(false)
@@ -217,6 +219,12 @@ export default function Buddy({ who = 'mari', messages }) {
       burstStart: 0,
       nextActAt: 0,
       lastActivity: performance.now(), // last scroll / touch from the visitor
+      wantAction: false, // a scroll after a pause: do something
+      glanceUntil: 0, // a quick look up / down while scrolling again soon
+      glanceDir: 0,
+      stopHandled: true, // the end of the last scroll was already looked at (maybe sit on a heading)
+      perch: null, // what it sits on: { el, fx, fy, text }
+      dizzy: false,
       idleStood: false, // already stepped out for this quiet spell
       askedAt: -1e9,
       jumpT: -1, // time into a jump while running (-1 = not jumping)
@@ -307,6 +315,8 @@ export default function Buddy({ who = 'mari', messages }) {
       st.rideOn = false
       st.elev = 0
       st.jumpT = -1
+      st.perch = null
+      st.dizzy = false
       say('')
     }
     // walk (or run) to the nearest edge and hide; `after` = 'stand' to come straight back out and stand there
@@ -351,16 +361,18 @@ export default function Buddy({ who = 'mari', messages }) {
     st.stepOut = stepOut
 
     // ---------------------------------------------------------------- actions while scrolling / jumping with the menu
-    const startAction = (kind) => {
+    const startAction = (kind, dir = st.scrollDir) => {
       const { W, H } = st.size
       const vw = viewW()
       const vh = window.innerHeight
-      const wasOut = (st.mode === 'peek' || st.mode === 'stand') && st.out > 0.05
+      const wasOut = (st.mode === 'peek' || st.mode === 'stand' || st.mode === 'perch') && st.out > 0.05
       setAsking(false)
       st.poked = false
       st.rideOn = false
       st.elev = 0
       st.jumpT = -1
+      st.perch = null
+      st.dizzy = false
       st.lastKind = kind
       st.t = 0
       if (kind === 'run') {
@@ -379,9 +391,8 @@ export default function Buddy({ who = 'mari', messages }) {
       st.mode = 'act'
       const a = { kind, dur: 1.5 }
       if (kind === 'hop') {
-        // a jump out of the edge and back behind it
+        // a jump out of the edge, landing beside it, and it stays there
         if (!wasOut) {
-          // any side
           st.side = Math.random() < 0.5 ? 'left' : 'right'
           st.y = midY()
           st.x = st.side === 'right' ? vw + 6 : -W - 6
@@ -389,44 +400,19 @@ export default function Buddy({ who = 'mari', messages }) {
         a.side = st.side
         a.y = clamp(st.y, 76, vh - H - 8)
         a.from = st.x
-        a.dur = 1.45
+        a.dur = 0.85
         say(messages.hop && Math.random() < 0.5 ? pick(messages.hop) : '')
       } else if (kind === 'fall') {
-        // down the screen from the top, in a column near one side
+        // down the screen from the top, in a column near one side, landing on the bottom
         a.side = Math.random() < 0.5 ? 'left' : 'right'
-        a.x = (a.side === 'right' ? vw * 0.82 : vw * 0.18) - W / 2
-        a.dur = 1.35
+        a.x = (a.side === 'right' ? vw * 0.8 : vw * 0.2) - W / 2
+        a.land = vh - H - 6
+        a.dur = 1.0
         say(pick(messages.fall || ['Whoaaa! 😱']))
-      } else if (kind === 'fly') {
-        // up the screen like a superhero, drifting a little sideways
-        a.dir = Math.random() < 0.5 ? 1 : -1
-        a.x0 = (a.dir > 0 ? vw * 0.2 : vw * 0.8) - W / 2
-        a.x1 = a.x0 + a.dir * vw * 0.15
-        a.dur = 1.5
-        a.side = a.dir > 0 ? 'left' : 'right'
-        say(pick(messages.fly || ['Up, up and away! 🦸']))
-      } else if (kind === 'shake') {
-        // step out beside an edge, stand, and shake a little
-        if (!wasOut) {
-          st.side = Math.random() < 0.5 ? 'left' : 'right'
-          st.y = midY()
-        }
-        a.side = st.side
-        a.from = st.x
-        a.dur = 1.6
-        say('')
-      } else if (kind === 'dive') {
-        // a jump out of an edge near the top, in an arc into the screen and down out of the bottom
-        a.side = Math.random() < 0.5 ? 'left' : 'right'
-        a.x0 = a.side === 'right' ? vw + 6 : -W - 6
-        a.x1 = a.side === 'right' ? vw * 0.62 - W / 2 : vw * 0.38 - W / 2
-        a.y0 = clamp(vh * 0.14, 70, vh * 0.3)
-        a.dur = 1.4
-        say(messages.dive && Math.random() < 0.6 ? pick(messages.dive) : '')
       } else if (kind === 'ride') {
         // a ride across the screen: going up it climbs from low to high, going down the other way
         a.dir = Math.random() < 0.5 ? 1 : -1
-        a.up = st.scrollDir <= 0
+        a.up = dir <= 0
         st.moveDir = a.dir
         st.lastRide = performance.now()
         a.dur = 2.4
@@ -439,20 +425,89 @@ export default function Buddy({ who = 'mari', messages }) {
       }
       st.act = a
     }
-    // which action for a scroll up / down; never the same one twice in a row
+    // which action for a scroll (or a menu jump) going down / up: mostly the ride, sometimes a run,
+    // and going down now and then a fall
     const actionFor = (dir) => {
-      // rides (rocket / paper plane) and runs most of the time; falls, dives and flights now and then
-      const canRide = st.rideLoaded && st.lastKind !== 'ride'
       const r = Math.random()
-      if (r < 0.38) return canRide ? 'ride' : 'run'
-      if (r < 0.74) return 'run'
-      if (r < 0.92) {
-        if (dir < 0) return 'fly'
-        return Math.random() < 0.6 ? 'fall' : 'dive'
-      }
-      return Math.random() < 0.5 ? 'hop' : 'shake'
+      const ride = st.rideLoaded ? 'ride' : 'run'
+      if (dir > 0) return r < 0.1 ? 'fall' : r < 0.2 ? 'run' : ride
+      return r < 0.2 ? 'run' : ride
     }
-    const idle = () => st.mode === 'hidden' || st.mode === 'peek' || st.mode === 'stand'
+
+    // ---------------------------------------------------------------- sitting on a heading or a picture
+    // the top edge of the letters of a heading (not the whole block), or a marked spot on a picture
+    const perchSpot = (p) => {
+      if (!p?.el?.isConnected) return null
+      if (p.text) {
+        const range = document.createRange()
+        range.selectNodeContents(p.el)
+        const r = range.getBoundingClientRect()
+        if (!r.width) return null
+        return { x: r.left + r.width * p.fx, y: r.top + r.height * (Number(p.el.dataset.buddyPerchText) || 0.2), r }
+      }
+      const r = p.el.getBoundingClientRect()
+      if (!r.width) return null
+      return { x: r.left + r.width * p.fx, y: r.top + r.height * p.fy, r }
+    }
+    const findPerch = () => {
+      const vw = viewW()
+      const vh = window.innerHeight
+      const { W } = st.size
+      const found = []
+      const ok = (spot) => spot && spot.y > 120 && spot.y < vh * 0.78 && spot.x > W * 0.45 && spot.x < vw - W * 0.45
+      for (const el of document.querySelectorAll('h1, h2, [data-buddy-perch], [data-buddy-perch-text]')) {
+        if (el.closest('.buddy')) continue
+        const cs = getComputedStyle(el)
+        if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.5) continue
+        const mark = el.getAttribute('data-buddy-perch')
+        if (mark) {
+          // a picture marked with where to sit, e.g. "0.62,0.3" (across, down)
+          const [fx, fy] = mark.split(',').map(Number)
+          const p = { el, fx, fy, text: false }
+          if (ok(perchSpot(p))) found.push(p)
+        } else {
+          const p = { el, fx: 0.2 + Math.random() * 0.6, text: true }
+          const spot = perchSpot(p)
+          if (ok(spot) && spot.r.width > 110 && spot.r.height > 18) found.push(p)
+        }
+      }
+      // not the same place twice in a row
+      const fresh = found.filter((p) => p.el !== st.lastPerchEl)
+      return fresh.length ? pick(fresh) : null
+    }
+    const startPerch = (p) => {
+      const { W, H, ppu } = st.size
+      const vw = viewW()
+      const spot = perchSpot(p)
+      if (!spot) return
+      setAsking(false)
+      st.lastPerchEl = p.el
+      st.perch = p
+      // jump in from the nearer edge (or from where it stands), in an arc up onto the ledge
+      const visible = st.mode !== 'hidden' && st.out > 0.05
+      if (!visible) {
+        st.side = spot.x < vw / 2 ? 'left' : 'right'
+        st.x = st.side === 'right' ? vw + 6 : -W - 6
+        st.y = spot.y - H + PERCH_ELEV * ppu + 0.9 * ppu
+      }
+      st.mode = 'act'
+      st.t = 0
+      st.elev = PERCH_ELEV
+      st.act = { kind: 'perchIn', dur: 1.05, x0: st.x, y0: st.y }
+      say('')
+    }
+    // jump off the ledge out of the nearer edge of the screen
+    const leavePerch = () => {
+      const { W } = st.size
+      const vw = viewW()
+      st.side = st.x + W / 2 < vw / 2 ? 'left' : 'right'
+      st.mode = 'act'
+      st.t = 0
+      st.act = { kind: 'perchOut', dur: 0.9, x0: st.x, y0: st.y, x1: st.side === 'right' ? vw + 6 : -W - 6 }
+      st.perch = null
+      say('')
+    }
+    const idle = () => st.mode === 'hidden' || st.mode === 'peek' || st.mode === 'stand' || st.mode === 'perch'
 
     // keep track of the scrolling: which way, since when, and how far in this stretch
     // pages that scroll with Locomotive Scroll do not move the window: they send 'buddy-scroll' with the position
@@ -472,9 +527,16 @@ export default function Buddy({ who = 'mari', messages }) {
       st.lastActivity = now
       st.idleStood = false
       if (now - st.lastScrollAt > 500 || Math.sign(dy) !== st.scrollDir) {
+        // a new stretch of scrolling: after a pause it gets an action, soon after the last one only a glance
+        if (now - st.lastScrollAt >= ACTION_GAP) st.wantAction = true
+        else {
+          st.glanceUntil = now + 1100
+          st.glanceStart = now
+          st.glanceDir = Math.sign(dy)
+        }
         st.burst = 0
         st.burstStart = now
-        st.burstDone = false
+        st.stopHandled = false
       }
       st.lastScrollAt = now
       st.scrollDir = Math.sign(dy)
@@ -492,8 +554,13 @@ export default function Buddy({ who = 'mari', messages }) {
       const vh = window.innerHeight
       const dy = el.getBoundingClientRect().top
       st.navUntil = performance.now() + 1800
+      st.wantAction = false
       if (Math.abs(dy) < vh * 1.15) startAction('hop')
-      else startAction(dy > 0 ? 'fall' : 'fly')
+      else {
+        const dir = dy > 0 ? 1 : -1
+        st.scrollDir = dir
+        startAction(actionFor(dir), dir)
+      }
     }
     window.addEventListener('buddy-nav', onNav)
 
@@ -522,17 +589,21 @@ export default function Buddy({ who = 'mari', messages }) {
       const scrolling = now - st.lastScrollAt < 280 && now > st.navUntil
       const quiet = now - st.lastScrollAt > 700
       const quietFor = (now - st.lastActivity) / 1000 // seconds with no scrolling or touching
-      // a long scroll: keep doing something that goes the same way
-      // a little scroll (it stopped before it got far): just a little jump out of an edge
+      // a scroll after a pause: one action (once the direction is clear)
       const ready = idle() && !REDUCED && now > 4000 && now >= st.nextActAt
-      const far = Math.abs(st.burst) > vh * LITTLE_SCROLL
-      if (ready && scrolling && far) {
-        startAction(actionFor(st.scrollDir))
-        st.burstDone = true
-      } else if (ready && !scrolling && !st.burstDone && Math.abs(st.burst) > 20 && now - st.lastScrollAt < 900) {
-        // a little scroll: half the time a jump, half the time a shake
-        startAction(Math.random() < 0.5 ? 'hop' : 'shake')
-        st.burstDone = true
+      if (st.wantAction && now - st.burstStart > 90) {
+        st.wantAction = false
+        if (ready && Math.abs(st.burst) > 8) startAction(actionFor(st.scrollDir))
+      }
+      // the page stopped: now and then jump up and sit on a heading or a picture near by
+      if (!st.stopHandled && now - st.lastScrollAt > 1100 && now > st.navUntil) {
+        if (st.mode === 'hidden' || st.mode === 'peek' || st.mode === 'stand') {
+          st.stopHandled = true
+          if (!REDUCED && Math.random() < 0.6) {
+            const p = findPerch()
+            if (p) startPerch(p)
+          }
+        } else if (st.mode !== 'act' && st.mode !== 'run') st.stopHandled = true
       }
 
       if (st.mode === 'hidden') {
@@ -602,7 +673,7 @@ export default function Buddy({ who = 'mari', messages }) {
         if (st.emotion === 'wave' && st.emotionT > 2) st.emotion = 'calm'
         if (st.t > 2.6 && st.emotion === 'calm') say('')
         if (quietFor > 15 && now - st.askedAt > 60000 && !REDUCED && !document.hidden) {
-          // left alone long enough: walk to the middle, dance, and ask
+          // left alone long enough: walk to the middle and ask
           st.mode = 'toCenter'
           st.t = 0
           st.scrollAcc = 0
@@ -620,17 +691,32 @@ export default function Buddy({ who = 'mari', messages }) {
         if (st.scrollAcc > 40) goHome(4.4, pick(messages.bye), null)
         else if ((dir > 0 && st.x >= cx) || (dir < 0 && st.x <= cx)) {
           st.x = cx
-          st.mode = 'dance'
-          st.t = 0
-          say('') // no words while dancing
+          startAsk()
         }
-      } else if (st.mode === 'dance') {
-        // first a hip-rolling step, then arms pumping
-        const e = REDUCED ? 0 : st.t
-        target = st.t < 2.6 ? hipRollPose(e) : dancePose(e - 2.6)
-        wantYaw = st.t < 2.6 ? 0.25 * Math.sin(st.t * 2.8) : 0.35 * Math.sin(st.t * 2.2)
-        if (st.scrollAcc > 40) goHome(4.4, pick(messages.bye), null)
-        else if (st.t > 5) startAsk()
+      } else if (st.mode === 'perch') {
+        // sitting on a heading / picture: stay with it while the page moves, legs swinging
+        const spot = perchSpot(st.perch)
+        if (!spot || spot.y < 70 || spot.y > vh - 30) leavePerch()
+        else {
+          st.x = spot.x - W / 2
+          st.y = spot.y - H + (PERCH_ELEV - 0.04) * ppu
+          target = perchPose(REDUCED ? 0 : st.t)
+          wantYaw = 0.12 * Math.sin(st.t * 0.6)
+          if (st.t > 1.2 && st.t < 1.3 && !st.said) {
+            const m = messages.sections?.[st.section]
+            if (m && Math.random() < 0.7) say(m.say)
+          }
+          if (st.t > 4.5 && st.said) say('')
+          if (!st.hovered && st.t > 16) leavePerch()
+        }
+      } else if (st.mode === 'dizzy') {
+        // landed after a fall: stars round the head, then off to the nearest edge
+        target = dizzyPose(REDUCED ? 0 : st.t)
+        st.dizzy = st.t < 2.1
+        if (st.t > 2.4) {
+          st.dizzy = false
+          goHome(2.6, '', null)
+        }
       } else if (st.mode === 'drag') {
         hanging = 1
         const p = st.pointer
@@ -702,87 +788,70 @@ export default function Buddy({ who = 'mari', messages }) {
         const a = st.act
         const k = clamp(st.t / a.dur, 0, 1)
         if (a.kind === 'hop') {
-          // out of the edge in an arc, a little bounce, and back behind it
+          // out of the edge in an arc, landing beside it (it stays there)
           const aIn = a.side === 'right' ? -1 : 1
           const hid = a.side === 'right' ? vw + 6 : -W - 6
-          const out = a.side === 'right' ? vw - W / 2 - 0.75 * ppu : -W / 2 + 0.75 * ppu
-          const start = Math.abs(a.from - hid) < W ? a.from : hid
-          let arc
-          if (k < 0.45) {
-            const u = k / 0.45
-            st.x = lerp(start, out, u)
-            arc = Math.sin(Math.PI * u) * 0.95
-            target = emotions.excited(0.25)
-          } else if (k < 0.6) {
-            st.x = out
-            arc = 0
-            target = emotions.happy(((k - 0.45) / 0.15) * 0.3)
-          } else {
-            const u = (k - 0.6) / 0.4
-            st.x = lerp(out, hid, u)
-            arc = Math.sin(Math.PI * u) * 0.7
-            target = emotions.excited(0.25)
-          }
-          st.y = a.y - arc * ppu
-          wantYaw = k < 0.6 ? aIn * 0.5 : -aIn * 0.9
+          const out = a.side === 'right' ? vw - W / 2 - 0.62 * ppu : -W / 2 + 0.62 * ppu
+          const start = Math.abs(a.from - hid) < W * 1.5 ? a.from : hid
+          st.x = lerp(start, out, ease(k))
+          st.y = a.y - Math.sin(Math.PI * k) * 0.9 * ppu
+          target = emotions.excited(0.25)
+          wantYaw = aIn * 0.5
           st.side = a.side
+          if (k >= 1) {
+            st.mode = 'stand'
+            st.t = 0
+            st.out = 1
+            st.stay = 5
+            st.emotion = 'happy'
+            st.emotionT = 0
+          }
         } else if (a.kind === 'fall') {
+          // falling faster and faster, then landing on the bottom of the screen, dizzy
           st.x = a.x
-          st.y = lerp(-H - 10, vh + 20, k * k * 0.7 + k * 0.3)
-          st.angle = 0.15 * Math.sin(st.t * 7)
+          st.y = lerp(-H - 10, a.land, k * k)
+          st.angle = 0.15 * Math.sin(st.t * 7) * (1 - k)
           wantYaw = 0.25 * Math.sin(st.t * 3)
           target = fallPose(st.t)
           st.side = a.side
-        } else if (a.kind === 'fly') {
+          if (k >= 1) {
+            st.mode = 'dizzy'
+            st.t = 0
+            st.out = 1
+            st.angle = 0
+            st.dizzy = true
+            st.side = st.x + W / 2 < vw / 2 ? 'left' : 'right'
+            say(pick(messages.dizzy || ['Ouch… so dizzy! 😵‍💫']))
+          }
+        } else if (a.kind === 'perchIn') {
+          // an arc from the edge (or from where it was) up onto the ledge
+          const spot = perchSpot(st.perch)
+          if (!spot) hideAfter(3)
+          else {
+            const x1 = spot.x - W / 2
+            const y1 = spot.y - H + (PERCH_ELEV - 0.04) * ppu
+            const u = ease(k)
+            st.x = lerp(a.x0, x1, u)
+            st.y = lerp(a.y0, y1, u) - Math.sin(Math.PI * k) * 1.1 * ppu
+            st.moveDir = x1 > a.x0 ? 1 : -1
+            wantYaw = st.moveDir * 0.6 * (1 - k)
+            target = k < 0.8 ? emotions.excited(0.25) : perchPose(0)
+            st.out = 1
+            if (k >= 1) {
+              st.mode = 'perch'
+              st.t = 0
+              st.said = ''
+            }
+          }
+        } else if (a.kind === 'perchOut') {
+          // a jump off the ledge and out of the screen
           const u = ease(k)
           st.x = lerp(a.x0, a.x1, u)
-          st.y = lerp(vh + 20, -H - 20, u)
-          st.angle = -a.dir * 0.2
-          wantYaw = a.dir * 0.35
-          target = flyPose(st.t)
-          st.side = a.side
-        } else if (a.kind === 'shake') {
-          // walk out beside the edge, stand upright and shake a little, then walk back behind it
-          const aIn = a.side === 'right' ? -1 : 1
-          const hid = a.side === 'right' ? vw + 6 : -W - 6
-          const sx = a.side === 'right' ? vw - W / 2 - 0.62 * ppu : -W / 2 + 0.62 * ppu
-          const start = Math.abs(a.from - hid) < W * 1.5 ? a.from : hid
-          if (k < 0.25) {
-            st.x = lerp(start, sx, ease(k / 0.25))
-            walking = 1
-            st.moveDir = aIn
-            st.phase += dt * 14
-            st.angle = 0
-          } else if (k < 0.75) {
-            const u = (k - 0.25) / 0.5
-            const amt = Math.sin(Math.PI * u) // grows and settles
-            const shake = Math.sin(st.t * 34) * amt
-            st.x = sx + shake * 0.025 * ppu
-            st.angle = shake * 0.045
-            target = emotions.calm(st.t)
-            wantYaw = aIn * 0.35
-          } else {
-            st.x = lerp(sx, hid, ease((k - 0.75) / 0.25))
-            walking = 1
-            st.moveDir = -aIn
-            st.phase += dt * 14
-            st.angle = 0
-          }
-          st.side = a.side
-        } else if (a.kind === 'dive') {
-          // in an arc out of the edge, then down and out of the bottom
-          const u = clamp(k / 0.45, 0, 1)
-          st.x = lerp(a.x0, a.x1, ease(u))
-          if (k < 0.45) st.y = a.y0 - Math.sin(Math.PI * u * 0.5) * 0.9 * ppu
-          else {
-            const v = (k - 0.45) / 0.55
-            st.y = lerp(a.y0 - 0.9 * ppu, vh + 20, v * v)
-          }
-          const aIn = a.side === 'right' ? -1 : 1
-          st.angle = k < 0.45 ? -aIn * 0.25 * u : 0.12 * Math.sin(st.t * 7)
-          wantYaw = k < 0.45 ? aIn * 0.9 : 0.25 * Math.sin(st.t * 3)
-          target = k < 0.45 ? emotions.excited(0.25) : fallPose(st.t)
-          st.side = a.side
+          st.y = a.y0 - Math.sin(Math.PI * k) * 0.8 * ppu + k * k * 0.6 * ppu
+          st.moveDir = a.x1 > a.x0 ? 1 : -1
+          wantYaw = st.moveDir * 0.9
+          target = emotions.excited(0.25)
+          st.elev = damp(st.elev, 0, 6, dt)
         } else if (a.kind === 'ride') {
           const ride = RIDES[who] || RIDES.mari
           st.rideOn = true
@@ -798,7 +867,7 @@ export default function Buddy({ who = 'mari', messages }) {
           target = ride.pose(st.t)
           st.side = a.side
         }
-        if (k >= 1) {
+        if (k >= 1 && st.mode === 'act') {
           st.out = 0
           hideAfter(2 + Math.random() * 3)
           st.nextActAt = now + 250
@@ -824,13 +893,23 @@ export default function Buddy({ who = 'mari', messages }) {
       }
       if (st.mode !== 'drag') st.yaw = damp(st.yaw, wantYaw, 7, dt)
       st.walk = damp(st.walk ?? 0, walking && st.jumpT < 0 ? 1 : 0, 8, dt)
-      if (st.mode !== 'act') st.elev = damp(st.elev, 0, 10, dt)
+      if (st.mode !== 'act') st.elev = damp(st.elev, st.mode === 'perch' ? PERCH_ELEV : 0, 10, dt)
 
       if (st.hang > 0.02) target = hangPose(st.t, st.swing)
       else if (!target && peeking) target = peekPose(REDUCED ? 0 : st.emotionT, inward)
       if (!target) {
         const ctx = { contentOnLeft: st.side === 'right' }
         target = (emotions[st.emotion] || emotions.calm)(REDUCED ? 0 : st.emotionT, ctx)
+      }
+      // scrolling again soon after: just a casual glance the way the page is going
+      if (now < st.glanceUntil && (st.mode === 'stand' || st.mode === 'peek' || st.mode === 'perch')) {
+        const g = Math.sin(Math.PI * clamp((now - st.glanceStart) / 1100, 0, 1))
+        target = {
+          ...target,
+          'head.x': (target['head.x'] || 0) + 0.3 * st.glanceDir * g,
+          'head.y': (target['head.y'] || 0) + 0.15 * inward * g,
+          'chest.x': (target['chest.x'] || 0) + 0.05 * st.glanceDir * g,
+        }
       }
       const wp = st.walk > 0.01 ? walkPose(st.phase) : null
       for (const k of POSE_KEYS) {
@@ -871,6 +950,10 @@ export default function Buddy({ who = 'mari', messages }) {
           const off = peeking ? `${Math.round(0.45 * ppu)}px` : '0px'
           b.style.marginRight = st.side === 'right' ? off : '0px'
           b.style.marginLeft = st.side === 'left' ? off : '0px'
+        }
+        if (starsEl.current) {
+          const on = st.dizzy && visible
+          if (starsEl.current.style.display !== (on ? 'block' : 'none')) starsEl.current.style.display = on ? 'block' : 'none'
         }
         if (visible && st.invalidate) st.invalidate()
       }
@@ -941,7 +1024,7 @@ export default function Buddy({ who = 'mari', messages }) {
       } else if (st.mode === 'peek') {
         // a click while peeking: laugh, step out and stand beside the edge
         st.stepOut?.(true)
-      } else if (st.mode === 'stand') {
+      } else if (st.mode === 'stand' || st.mode === 'perch') {
         st.emotion = 'laugh'
         st.emotionT = 0
         st.stay = Math.max(st.stay, st.t + 3)
@@ -1012,6 +1095,11 @@ export default function Buddy({ who = 'mari', messages }) {
         style={{ left: W / 2 - 0.32 * ppu, width: 0.64 * ppu, height: MODEL_HEIGHT * ppu }}
         title="Drag me!"
       />
+      <div className="buddy-stars" ref={starsEl} style={{ top: H - MODEL_HEIGHT * ppu + 0.08 * ppu }}>
+        <span>★</span>
+        <span>★</span>
+        <span>★</span>
+      </div>
       {asking ? (
         <div className="buddy-ask" style={{ top: headTop }} role="dialog" aria-label={bubble.text}>
           <p>{bubble.text}</p>
