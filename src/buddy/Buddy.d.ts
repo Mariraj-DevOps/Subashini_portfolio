@@ -11,6 +11,8 @@ export interface BuddyMessages {
   fall?: string[]
   fly?: string[]
   plane?: string[]
+  rocket?: string[]
+  dive?: string[]
   laugh?: string[]
   back?: string[]
   ask?: string

@@ -267,3 +267,16 @@ export const BONE_KEYS = [
   'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR',
 ].flatMap((b) => ['x', 'y', 'z'].map((a) => `${b}.${a}`))
 export const POSE_KEYS = [...BONE_KEYS, 'lift', 'sway']
+
+// Riding the rocket: sitting astride it, knees bent down over its sides, both hands holding on in front.
+export function rocketPose(t) {
+  const o = {}
+  const shake = Math.sin(t * 31) * 0.015
+  leg(o, 'L', { swing: 1.05, knee: 1.25, toe: 0.2 })
+  leg(o, 'R', { swing: 1.05, knee: 1.25, toe: 0.2 })
+  arm(o, 'L', { raise: 0.1, swing: 0.75, bend: 0.75 })
+  arm(o, 'R', { raise: 0.1, swing: 0.75, bend: 0.75 })
+  body(o, { lean: 0.22 + shake, nod: -0.12, tilt: 0.04 * Math.sin(t * 2.5) })
+  add(o, 'lift', -(THIGH + SHIN + 0.035) / MODEL_HEIGHT)
+  return o
+}

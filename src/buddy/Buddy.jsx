@@ -6,9 +6,11 @@
 // - Drag it with the mouse (or a finger): it dangles from the back of its shirt and swings as you move it.
 //   Let go and it runs back to the nearest edge, hides, and comes out again to stand there.
 //   Let go in the middle of the screen and it sits down, stands up and asks whether you want to visit the company.
-// - Every scroll up or down gets a short action: a run across the screen, a hop out of the edge, a fall,
-//   a superhero flight or a ride on a paper plane. Jumping with the menu: far down it falls with the page,
-//   a nearby section gets a hop, a section above gets a flight up.
+// - While the page is scrolling it keeps busy: going down it falls, dives or runs across the bottom; going up
+//   it flies like a superhero or hops out of the edge. A long scroll now and then gets a ride on a rocket.
+//   When the page stops, it peeks out and says something about the section in view.
+//   Jumping with the menu: far down it falls with the page, a nearby section gets a hop, a section above
+//   gets a flight up.
 //
 // It is drawn in its own small canvas that only renders while it is on screen, and only its body takes
 // mouse clicks, so it never gets in the way of the page.
@@ -26,7 +28,7 @@ import {
   sitPose,
   fallPose,
   flyPose,
-  ridePose,
+  rocketPose,
   POSE_KEYS,
   MODEL_HEIGHT,
 } from './poses.js'
@@ -40,7 +42,10 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)]
 const REDUCED = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 const COMPANY_URL = 'https://candrix-pvt-ltd.onrender.com/'
-const PLANE_URL = '/models/plane.glb'
+const ROCKET_URL = '/models/rocket.glb'
+// a rocket ride at most this often, and only on a long scroll (in screen heights)
+const ROCKET_EVERY = 20000
+const ROCKET_SCROLL = 0.9
 // peeking: how far past the edge the feet stand, and how far the body leans in (model units / radians)
 const PEEK_OUT = 0.28
 const PEEK_LEAN = 0.34
@@ -54,29 +59,38 @@ function layout() {
 const viewW = () => document.documentElement.clientWidth || window.innerWidth
 
 // ---------------------------------------------------------------------------------------------- the 3D part
-function Plane({ state }) {
-  const { scene } = useGLTF(PLANE_URL)
+function Rocket({ state }) {
+  const { scene } = useGLTF(ROCKET_URL)
   const obj = useMemo(() => scene.clone(true), [scene])
+  const fire = useMemo(() => obj.getObjectByName('fire'), [obj])
   const ref = useRef()
   useEffect(() => {
-    state.current.planeLoaded = true
+    state.current.rocketLoaded = true
   }, [state])
-  useFrame(() => {
+  useFrame(({ clock }) => {
     const st = state.current
     if (!ref.current) return
-    ref.current.visible = !!st.planeOn
-    // the plane's nose points along +x; turn it round when flying to the left
+    ref.current.visible = !!st.rocketOn
+    // the nose points along +x; turn it round when flying to the left
     ref.current.rotation.y = st.moveDir > 0 ? 0 : Math.PI
+    if (fire) {
+      // the flame flickers
+      const f = 1 + 0.18 * Math.sin(clock.elapsedTime * 41) + 0.1 * Math.sin(clock.elapsedTime * 67)
+      fire.scale.set(f, 1, 1)
+      fire.position.x = -0.62 * (1 - f) // grow from the nozzle
+    }
   })
-  // under the seat: the top of the plane just below the hips
+  // the top of the rocket just under the hips, the seat a little behind the window
   return (
-    <group ref={ref} visible={false} position={[0, 0.0, 0]} scale={0.92}>
-      <primitive object={obj} />
+    <group ref={ref} visible={false}>
+      <group position={[0.08, 0.175, 0]} scale={0.6}>
+        <primitive object={obj} />
+      </group>
     </group>
   )
 }
 
-function Puppet({ who, state, withPlane }) {
+function Puppet({ who, state, withRocket }) {
   const rigRef = useRef(null)
   const place = useRef()
   const body = useRef()
@@ -115,9 +129,9 @@ function Puppet({ who, state, withPlane }) {
       <group ref={body}>
         <Character rigRef={rigRef} who={who} />
       </group>
-      {withPlane && (
+      {withRocket && (
         <Suspense fallback={null}>
-          <Plane state={state} />
+          <Rocket state={state} />
         </Suspense>
       )}
     </group>
@@ -131,7 +145,7 @@ export default function Buddy({ who = 'mari', messages }) {
   const bubbleEl = useRef(null)
   const [bubble, setBubble] = useState({ text: '', side: 'right', high: false })
   const [asking, setAsking] = useState(false)
-  const [withPlane, setWithPlane] = useState(false)
+  const [withRocket, setWithRocket] = useState(false)
   const [size, setSize] = useState(layout)
   const state = useRef(null)
 
@@ -153,7 +167,7 @@ export default function Buddy({ who = 'mari', messages }) {
       swing: 0, // swing speed while hanging
       hang: 0,
       yaw: 0,
-      elev: 0, // extra height inside the canvas (riding the plane)
+      elev: 0, // extra height inside the canvas (riding the rocket)
       phase: 0,
       pose: Object.fromEntries(POSE_KEYS.map((k) => [k, 0])),
       pointer: null,
@@ -166,12 +180,17 @@ export default function Buddy({ who = 'mari', messages }) {
       moveDir: 1, // walking / running / flying direction (+1 = to the right)
       walkSpeed: 2.6, // model units per second
       scrollAcc: 0, // pixels scrolled (used while asking)
-      gesture: 0, // a new scroll up (-1) or down (+1) that wants an action
       navUntil: 0, // while the menu scrolls the page, plain scroll actions wait
       lastKind: '',
       act: null, // the action being played
-      planeOn: false,
-      planeLoaded: false,
+      rocketOn: false,
+      rocketLoaded: false,
+      lastRocket: 0,
+      lastScrollAt: -1e9, // when the page last moved
+      scrollDir: 0,
+      burst: 0, // pixels scrolled in the current stretch of scrolling
+      burstStart: 0,
+      nextActAt: 0,
       jumpT: -1, // time into a jump while running (-1 = not jumping)
       size: layout(),
       invalidate: null,
@@ -213,8 +232,8 @@ export default function Buddy({ who = 'mari', messages }) {
       setSize(l)
     }
     window.addEventListener('resize', onResize)
-    // the paper plane is only needed later; load it once the page has settled
-    const later = setTimeout(() => setWithPlane(true), 6000)
+    // the rocket is only needed later; load it once the page has settled
+    const later = setTimeout(() => setWithRocket(true), 6000)
     return () => {
       window.removeEventListener('resize', onResize)
       clearTimeout(later)
@@ -257,7 +276,7 @@ export default function Buddy({ who = 'mari', messages }) {
       st.wait = seconds
       st.poked = false
       st.act = null
-      st.planeOn = false
+      st.rocketOn = false
       st.elev = 0
       st.jumpT = -1
       say('')
@@ -298,7 +317,7 @@ export default function Buddy({ who = 'mari', messages }) {
       const wasOut = (st.mode === 'peek' || st.mode === 'stand') && st.out > 0.05
       setAsking(false)
       st.poked = false
-      st.planeOn = false
+      st.rocketOn = false
       st.elev = 0
       st.jumpT = -1
       st.lastKind = kind
@@ -340,44 +359,62 @@ export default function Buddy({ who = 'mari', messages }) {
         a.dur = 1.5
         a.side = a.dir > 0 ? 'left' : 'right'
         say(pick(messages.fly || ['Up, up and away! 🦸']))
-      } else if (kind === 'plane') {
-        // a ride on the paper plane, from low on one side to high on the other
+      } else if (kind === 'dive') {
+        // a jump out of an edge near the top, in an arc into the screen and down out of the bottom
+        a.side = Math.random() < 0.5 ? 'left' : 'right'
+        a.x0 = a.side === 'right' ? vw + 6 : -W - 6
+        a.x1 = a.side === 'right' ? vw * 0.62 - W / 2 : vw * 0.38 - W / 2
+        a.y0 = clamp(vh * 0.14, 70, vh * 0.3)
+        a.dur = 1.4
+        say(messages.dive && Math.random() < 0.6 ? pick(messages.dive) : '')
+      } else if (kind === 'rocket') {
+        // a rocket ride across the screen: going up it climbs from low to high, going down the other way
         a.dir = Math.random() < 0.5 ? 1 : -1
+        a.up = st.scrollDir <= 0
         st.moveDir = a.dir
-        a.dur = 2.6
-        a.y0 = vh * 0.72 - H / 2
-        a.y1 = vh * 0.12 - H / 2
+        st.lastRocket = performance.now()
+        a.dur = 2.4
+        const low = vh * 0.78 - H / 2
+        const high = vh * 0.1 - H / 2
+        a.y0 = a.up ? low : high
+        a.y1 = a.up ? high : low
         a.side = a.dir > 0 ? 'right' : 'left'
-        say(pick(messages.plane || ['Wheee! ✈️']))
+        say(pick(messages.rocket || ['Blast off! 🚀']))
       }
       st.act = a
     }
     // which action for a scroll up / down; never the same one twice in a row
     const actionFor = (dir) => {
-      const list = dir > 0 ? ['run', 'hop', 'fall'] : st.planeLoaded ? ['plane', 'fly', 'hop'] : ['fly', 'hop']
+      // a long scroll, and no rocket for a while: ride the rocket (not every time)
+      const now = performance.now()
+      const vh = window.innerHeight
+      const secs = Math.max(0.1, (now - st.burstStart) / 1000)
+      // far already, or going fast enough that it will be far
+      const long = Math.abs(st.burst) > vh * ROCKET_SCROLL || Math.abs(st.burst) / secs > vh * 2.2
+      if (long && st.rocketLoaded && now - st.lastRocket > ROCKET_EVERY && Math.random() < 0.7) return 'rocket'
+      // going down: something that goes down; going up: something that goes up
+      const list = dir > 0 ? ['fall', 'dive', 'run'] : ['fly', 'hop']
       const choices = list.filter((k) => k !== st.lastKind)
       return pick(choices.length ? choices : list)
     }
     const idle = () => st.mode === 'hidden' || st.mode === 'peek' || st.mode === 'stand'
 
-    // every new scroll gesture (after a pause) asks for one action
-    let burst = 0
-    let lastEvent = 0
+    // keep track of the scrolling: which way, since when, and how far in this stretch
     const onScroll = () => {
       const now = performance.now()
       const y = window.scrollY
       const dy = y - (st.lastY ?? y)
       st.lastY = y
+      if (!dy) return
       st.scrollAcc += Math.abs(dy)
       if (now < st.navUntil) return
-      if (now - lastEvent > 650) burst = 0
-      lastEvent = now
-      if (burst === null) return
-      burst += dy
-      if (Math.abs(burst) > 60) {
-        st.gesture = Math.sign(burst)
-        burst = null // one action per gesture
+      if (now - st.lastScrollAt > 500 || Math.sign(dy) !== st.scrollDir) {
+        st.burst = 0
+        st.burstStart = now
       }
+      st.lastScrollAt = now
+      st.scrollDir = Math.sign(dy)
+      st.burst += dy
     }
     st.lastY = window.scrollY
     window.addEventListener('scroll', onScroll, { passive: true })
@@ -390,7 +427,6 @@ export default function Buddy({ who = 'mari', messages }) {
       const vh = window.innerHeight
       const dy = el.getBoundingClientRect().top
       st.navUntil = performance.now() + 1800
-      st.gesture = 0
       if (Math.abs(dy) < vh * 1.15) startAction('hop')
       else startAction(dy > 0 ? 'fall' : 'fly')
     }
@@ -417,10 +453,19 @@ export default function Buddy({ who = 'mari', messages }) {
       const peekX = st.side === 'right' ? vw - W / 2 + PEEK_OUT * ppu : -W / 2 - PEEK_OUT * ppu
       const standX = st.side === 'right' ? vw - W / 2 - 0.62 * ppu : -W / 2 + 0.62 * ppu
 
-      // a scroll gesture: one action, if it is not busy with something else
-      if (st.gesture) {
-        if (idle() && !REDUCED && now > 4000) startAction(actionFor(st.gesture))
-        st.gesture = 0
+      // while the page is scrolling, keep doing something (as soon as the last action is over)
+      const scrolling = now - st.lastScrollAt < 280 && now > st.navUntil
+      const quiet = now - st.lastScrollAt > 700
+      if (
+        scrolling &&
+        idle() &&
+        !REDUCED &&
+        now > 4000 &&
+        now >= st.nextActAt &&
+        Math.abs(st.burst) > 40 &&
+        now - st.burstStart > 160
+      ) {
+        startAction(actionFor(st.scrollDir))
       }
 
       if (st.mode === 'hidden') {
@@ -432,7 +477,7 @@ export default function Buddy({ who = 'mari', messages }) {
           stepOut(false)
           st.y = midY()
           st.x = hiddenX
-        } else if (sec && st.t > 0.6) {
+        } else if (sec && st.t > 0.6 && quiet) {
           st.pendingSection = null
           // a new section: come out on a side, sometimes switching sides
           if (Math.random() < 0.4) st.side = st.side === 'right' ? 'left' : 'right'
@@ -450,7 +495,7 @@ export default function Buddy({ who = 'mari', messages }) {
           say(st.pendingText)
           st.pendingText = null
         }
-        if (st.pendingSection && st.t > 1) {
+        if (st.pendingSection && st.t > 1 && quiet) {
           // scrolled to another section while out: just change the message
           const m = messages.sections?.[st.pendingSection]
           st.pendingSection = null
@@ -601,22 +646,38 @@ export default function Buddy({ who = 'mari', messages }) {
           wantYaw = a.dir * 0.35
           target = flyPose(st.t)
           st.side = a.side
-        } else if (a.kind === 'plane') {
-          st.planeOn = true
+        } else if (a.kind === 'dive') {
+          // in an arc out of the edge, then down and out of the bottom
+          const u = clamp(k / 0.45, 0, 1)
+          st.x = lerp(a.x0, a.x1, ease(u))
+          if (k < 0.45) st.y = a.y0 - Math.sin(Math.PI * u * 0.5) * 0.9 * ppu
+          else {
+            const v = (k - 0.45) / 0.55
+            st.y = lerp(a.y0 - 0.9 * ppu, vh + 20, v * v)
+          }
+          const aIn = a.side === 'right' ? -1 : 1
+          st.angle = k < 0.45 ? -aIn * 0.25 * u : 0.12 * Math.sin(st.t * 7)
+          wantYaw = k < 0.45 ? aIn * 0.9 : 0.25 * Math.sin(st.t * 3)
+          target = k < 0.45 ? emotions.excited(0.25) : fallPose(st.t)
+          st.side = a.side
+        } else if (a.kind === 'rocket') {
+          st.rocketOn = true
           st.moveDir = a.dir
-          st.elev = damp(st.elev, 0.24, 12, dt)
+          st.elev = damp(st.elev, 0.55, 12, dt)
           const u = k
-          st.x = a.dir > 0 ? lerp(-W - 10, vw + 10, u) : lerp(vw + 10, -W - 10, u)
-          st.y = lerp(a.y0, a.y1, ease(u)) + Math.sin(u * Math.PI * 3) * 0.04 * vh
-          // nose up while climbing, with a gentle wobble
-          st.angle = a.dir * (0.18 + 0.06 * Math.sin(st.t * 4))
-          wantYaw = a.dir * 1.4
-          target = ridePose(st.t)
+          st.x = a.dir > 0 ? lerp(-W - 40, vw + 40, u) : lerp(vw + 40, -W - 40, u)
+          st.y = lerp(a.y0, a.y1, ease(u)) + Math.sin(u * Math.PI * 2) * 0.03 * vh
+          // nose up while climbing (down while diving), with a little rumble
+          const pitch = a.up ? 0.3 : -0.22
+          st.angle = a.dir * (pitch + 0.03 * Math.sin(st.t * 23))
+          wantYaw = a.dir * 1.45
+          target = rocketPose(st.t)
           st.side = a.side
         }
         if (k >= 1) {
           st.out = 0
           hideAfter(2 + Math.random() * 3)
+          st.nextActAt = now + 250
         }
       }
 
@@ -814,7 +875,7 @@ export default function Buddy({ who = 'mari', messages }) {
         <directionalLight position={[2.5, 4, 5]} intensity={2.3} color="#fff4e6" />
         <directionalLight position={[-4, 2, -2]} intensity={0.8} color="#e8eef5" />
         <Suspense fallback={null}>
-          <Puppet who={who} state={state} withPlane={withPlane} />
+          <Puppet who={who} state={state} withRocket={withRocket} />
         </Suspense>
       </Canvas>
       <div
