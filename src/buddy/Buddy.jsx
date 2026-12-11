@@ -14,7 +14,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { Character, CHARACTERS } from './Character.jsx'
-import { emotions, hangPose, walkPose, POSE_KEYS, MODEL_HEIGHT } from './poses.js'
+import { emotions, hangPose, walkPose, peekPose, POSE_KEYS, MODEL_HEIGHT } from './poses.js'
 import './buddy.css'
 
 const damp = THREE.MathUtils.damp
@@ -164,6 +164,7 @@ export default function Buddy({ who = 'mari', messages }) {
     const feel = (name, text) => {
       st.emotion = name
       st.emotionT = 0
+      st.poked = false
       say(text || '')
     }
     const startPeek = (text, emotion) => {
@@ -199,7 +200,8 @@ export default function Buddy({ who = 'mari', messages }) {
 
       // where the canvas sits when hidden / half out at the current edge
       const hiddenX = st.side === 'right' ? vw + 6 : -W - 6
-      const peekX = st.side === 'right' ? vw - W * 0.62 : -W * 0.38
+      // peeking: the middle of the body sits just past the edge, so only the head and hands come out
+      const peekX = st.side === 'right' ? vw - W / 2 + 0.12 * ppu : -W / 2 - 0.12 * ppu
 
       if (st.mode === 'hidden') {
         st.out = damp(st.out, 0, 10, dt)
@@ -282,14 +284,16 @@ export default function Buddy({ who = 'mari', messages }) {
       // ------------------------------------------------ body
       st.hang = damp(st.hang, hanging, hanging ? 14 : 7, dt)
       const inward = st.side === 'right' ? -1 : 1 // towards the middle of the screen
-      const peekLean = st.mode === 'peek' || st.mode === 'hidden' ? 0.3 * st.out : 0
-      if (!hanging) st.angle = damp(st.angle, -inward * peekLean, 8, dt)
-      const wantYaw = walking ? inward * -1.25 : st.mode === 'drag' ? st.yaw : inward * 0.55
+      // standing and walking stay upright
+      if (!hanging) st.angle = damp(st.angle, 0, 8, dt)
+      const peeking = st.mode === 'peek' || st.mode === 'hidden'
+      const wantYaw = walking ? inward * -1.25 : st.mode === 'drag' ? st.yaw : peeking ? inward * 0.25 : inward * 0.4
       if (st.mode !== 'drag') st.yaw = damp(st.yaw, wantYaw, 7, dt)
       st.walk = damp(st.walk ?? 0, walking, 8, dt)
 
       let target
       if (st.hang > 0.02) target = hangPose(st.t, st.swing)
+      else if (peeking && !(st.poked && st.emotionT < 1.8)) target = peekPose(REDUCED ? 0 : st.emotionT, inward)
       else {
         const ctx = { contentOnLeft: st.side === 'right' }
         target = (emotions[st.emotion] || emotions.calm)(REDUCED ? 0 : st.emotionT, ctx)
@@ -376,6 +380,7 @@ export default function Buddy({ who = 'mari', messages }) {
         // a click: a happy little reaction, and stay out a bit longer
         st.emotion = pick(['excited', 'happy', 'shy'])
         st.emotionT = 0
+        st.poked = true
         st.said = ''
         const text = pick(messages.poke)
         st.said = text

@@ -157,6 +157,21 @@ export const emotions = {
   },
 }
 
+// Peeking round the edge of the screen: the body stays behind the edge, the head and shoulders lean out
+// round it and both hands hold on to the edge (one beside the cheek, one lower down).
+// `inward` = -1 when peeking from the right edge, +1 from the left edge. `e` = seconds since it came out.
+export function peekPose(e, inward) {
+  const o = {}
+  const k = -inward // which way "round the edge" is, in the pose's own left/right
+  const near = inward < 0 ? 'R' : 'L' // the hand on the screen side
+  const far = near === 'R' ? 'L' : 'R'
+  const bob = Math.sin(e * 2.2)
+  arm(o, near, { raise: 0.2, swing: 1.05, bend: 1.75 + 0.05 * Math.sin(e * 3.1), lift: -0.35, wrist: 0.2 })
+  arm(o, far, { raise: -0.05, swing: 0.75, bend: 1.25, lift: -0.95 })
+  body(o, { side: 0.38 * k, tilt: (0.34 + 0.04 * bob) * k, nod: -0.04 + 0.02 * bob, turn: 0.18 * k, twist: 0.1 * k })
+  return o
+}
+
 // One walk step cycle. `phase` runs 0..2π for two steps.
 // Held up by the back of the shirt: shoulders pulled up, arms and legs dangling and kicking a little.
 // `t` = seconds since being picked up, `swing` = how fast the body is swinging (radians per second).
