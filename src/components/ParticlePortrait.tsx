@@ -186,6 +186,9 @@ const ParticlePortrait: React.FC<Props> = ({ src, alt, className = '', onReady }
       }
     };
 
+    const RIPPLE_SPEED = 260, RIPPLE_BAND = 22, RIPPLE_LIFE = 1.1;
+    let ripple: { x: number; y: number; t: number } | null = null;
+
     const frame = (now: number) => {
       raf = 0;
       if (!img || !buf32) return;
@@ -204,19 +207,26 @@ const ParticlePortrait: React.FC<Props> = ({ src, alt, className = '', onReady }
         const e = easeOut(u);
         let x = d.sx + (d.tx - d.sx) * e;
         let y = d.sy + (d.ty - d.sy) * e;
-        // pushed aside by the cursor, springing back
-        let fx = 0, fy = 0;
+        // under the cursor the dots only glow and swell a little; none move,
+        // so the face keeps its shape (a push used to open a hole in it)
+        const fx = 0, fy = 0;
+        let lift = 0;
         if (pointer.in && u === 1) {
           const dx = d.tx - pointer.x, dy = d.ty - pointer.y;
           const q = dx * dx + dy * dy;
           if (q < R2) {
-            const dd = Math.sqrt(q) || 1;
-            const f = 1 - dd / R;
-            const push = f * f * (3 - 2 * f) * R * 0.55 * d.sp;
-            // push outwards, each dot turned a little its own way: the dots scatter like dust
-            const c = Math.cos(d.tw), sn = Math.sin(d.tw);
-            const ux = dx / dd, uy = dy / dd;
-            fx = (ux * c - uy * sn) * push; fy = (ux * sn + uy * c) * push;
+            const f = 1 - Math.sqrt(q) / R;
+            lift = f * f * (3 - 2 * f);
+          }
+        }
+        // a tap sends a soft ring of light across the face
+        if (ripple && u === 1) {
+          const age = t - ripple.t;
+          const dd = Math.hypot(d.tx - ripple.x, d.ty - ripple.y);
+          const band = Math.abs(dd - age * RIPPLE_SPEED);
+          if (band < RIPPLE_BAND) {
+            const k = (1 - band / RIPPLE_BAND) * (1 - age / RIPPLE_LIFE);
+            if (k > lift) lift = k;
           }
         }
         if (fx || fy || d.ox || d.oy || d.vx || d.vy) {
@@ -228,9 +238,11 @@ const ParticlePortrait: React.FC<Props> = ({ src, alt, className = '', onReady }
           } else moving = true;
           x += d.ox; y += d.oy;
         }
-        const grow = 1 + (1 - e) * 0.9;       // bigger and fainter while flying
-        const alpha = d.ca * (u < 0.25 ? u / 0.25 : 1) * (0.55 + 0.45 * e);
-        stamp(data, x * dpr, y * dpr, d.r * grow * dpr, d.cr, d.cg, d.cb, alpha);
+        const grow = 1 + (1 - e) * 0.9 + lift * 0.45;       // bigger and fainter while flying; a touch bigger when lit
+        const alpha = Math.min(1, d.ca * (u < 0.25 ? u / 0.25 : 1) * (0.55 + 0.45 * e) * (1 + lift * 0.5));
+        // lit dots warm a little toward soft gold
+        const cr = d.cr + (255 - d.cr) * lift * 0.35, cg = d.cg + (228 - d.cg) * lift * 0.35, cb = d.cb + (190 - d.cb) * lift * 0.35;
+        stamp(data, x * dpr, y * dpr, d.r * grow * dpr, cr, cg, cb, alpha);
       }
       ctx.putImageData(img, 0, 0);
       // the soft glow layer is a blurred, half-size copy of the dots
@@ -240,7 +252,8 @@ const ParticlePortrait: React.FC<Props> = ({ src, alt, className = '', onReady }
       }
       // keep going until every dot has landed (some have not even set off yet early on)
       if (landing && !moving && t > 0.5) landing = false;
-      if (landing || moving || pointer.in) raf = requestAnimationFrame(frame);
+      if (ripple && t - ripple.t > RIPPLE_LIFE) ripple = null;
+      if (landing || moving || pointer.in || ripple) raf = requestAnimationFrame(frame);
     };
     const kick = () => {
       if (!raf) raf = requestAnimationFrame(frame);
@@ -291,19 +304,11 @@ const ParticlePortrait: React.FC<Props> = ({ src, alt, className = '', onReady }
       pointer.in = false;
       kick();
     };
-    // a tap: a little burst that settles back
+    // a tap: a ring of light spreads from the finger and fades
     const onDown = (e: PointerEvent) => {
-      if (e.pointerType === 'mouse') return;
+      if (e.pointerType === 'mouse' || landing) return;
       local(e);
-      for (const d of dots) {
-        const dx = d.tx - pointer.x, dy = d.ty - pointer.y;
-        const q = Math.sqrt(dx * dx + dy * dy);
-        if (q < 90) {
-          const p = (1 - q / 90) * 14;
-          d.vx += (dx / (q || 1)) * p;
-          d.vy += (dy / (q || 1)) * p;
-        }
-      }
+      ripple = { x: pointer.x, y: pointer.y, t: (performance.now() - t0) / 1000 };
       kick();
     };
     box.addEventListener('pointermove', onMove);
