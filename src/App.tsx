@@ -12,6 +12,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { startSmoothScroll, stopSmoothScroll } from './utils/smoothScroll';
 import { candyMessages } from './buddy/messages';
 import portraitPic from './assets/img/suba-portrait.webp';
+import SafeBoundary from './components/SafeBoundary';
 
 // start fetching her portrait while the name splash plays, so the dots are ready the moment the page opens
 if (typeof window !== 'undefined') {
@@ -134,9 +135,11 @@ function App() {
       </div>
 
       {!showSplash && (
-        <Suspense fallback={null}>
-          <Buddy who="candy" messages={candyMessages} />
-        </Suspense>
+        <SafeBoundary name="helper">
+          <Suspense fallback={null}>
+            <Buddy who="candy" messages={candyMessages} />
+          </Suspense>
+        </SafeBoundary>
       )}
     </div>
   );
