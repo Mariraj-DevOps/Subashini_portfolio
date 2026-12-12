@@ -3,11 +3,12 @@ import RevealHeading from './RevealHeading';
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useBlurReveal } from "../hooks/useBlurReveal";
-import { Download, Mail } from "lucide-react";
+import { Download, Mail, ArrowUpRight } from "lucide-react";
 
 // ✅ VITE-SAFE IMAGE IMPORT (NO 404 ON VERCEL)
 import aboutPic from "../assets/img/aboutpic1.webp";
-import SubaResume from "../assets/resume/Suba Resume.pdf";
+import candrixLogo from "../assets/candrix/candrix-logo-full.svg";
+import { COMPANY, COMPANY_PROFILE_PDF, CANDRIX_URL } from "../data/company";
 import { scrollToElement } from '../utils/smoothScroll';
 
 interface AboutProps {
@@ -221,6 +222,7 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
   const imageRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const cardsRef = useRef<HTMLDivElement>(null);
+  const companyRef = useRef<HTMLDivElement>(null);
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
   );
@@ -255,28 +257,29 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
     imageRef.current,
     contentRef.current,
     ...(cardsRef.current ? Array.from(cardsRef.current.children) : []),
+    companyRef.current,
   ]);
 
   const aboutCards = [
     {
-      title: "Personal",
+      title: "Role",
       description:
-        "Passionate developer with a creative eye for beautiful, functional designs.",
+        "Founder and CEO of Candrix. I lead our strategy, our client relationships and the delivery of every project.",
     },
     {
-      title: "Professional",
+      title: "Co-founder",
       description:
-        "Specialized in building intuitive user experiences using modern technologies.",
+        "I run Candrix with Mariraj M, our Co-Founder and COO, who leads operations and engineering.",
     },
     {
-      title: "Education",
+      title: "Background",
       description:
-        "Computer Science graduate with a strong foundation in design and development.",
+        "Computer Science graduate, with roots in full-stack development, data and analytics.",
     },
     {
-      title: "Passion",
+      title: "What I believe",
       description:
-        "I love crafting digital experiences that feel smooth, magical, and meaningful.",
+        "A room should feel effortless to the people in it. The engineering is there so nobody has to think about it.",
     },
   ];
 
@@ -350,9 +353,11 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
             </div>
 
             <p className="pt-4 text-mist/90 text-lg leading-relaxed max-w-[56ch] [text-shadow:0_1px_12px_#0C0717]">
-              I'm a creative developer who believes technology should feel as
-              beautiful as it functions. I combine technical skills with visual
-              creativity to build immersive digital experiences.
+              I'm Gnana Subashini, founder and CEO of Candrix. We build smart
+              boardrooms, connected buildings and the software that runs them,
+              with one team answering for all of it. I was on site at the V.O.C.
+              Port conference hall from rack programming to the final live call
+              tests.
             </p>
 
             <div
@@ -369,13 +374,13 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
 
             <div className="flex flex-col sm:flex-row gap-4 pt-4">
               <a
-                href={SubaResume}
-                download
+                href={COMPANY_PROFILE_PDF}
+                download="Candrix company profile.pdf"
                 className="group relative bg-blush text-night px-7 py-3 rounded-full font-medium text-center transition-colors duration-300 hover:bg-[#f7bdd5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
               >
                 <span className="relative z-10 flex items-center justify-center gap-2">
                   <Download className="w-4 h-4" />
-                  Download resume
+                  Company profile (PDF)
                 </span>
               </a>
 
@@ -396,10 +401,46 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
               >
                 <span className="relative z-10 flex items-center justify-center gap-2">
                   <Mail className="w-4 h-4" />
-                  Work with me
+                  Work with us
                 </span>
               </a>
             </div>
+          </div>
+        </div>
+
+        {/* the company, with its logo in true colours on a light surface */}
+        <div ref={companyRef} className="mt-20 md:mt-24 grid md:grid-cols-12 overflow-hidden rounded-2xl border border-white/10 bg-plum/70">
+          <a
+            href={CANDRIX_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Visit the Candrix website"
+            className="md:col-span-4 flex items-center justify-center bg-[#f4eee3] p-8 md:p-10 transition-colors hover:bg-[#efe6d6]"
+          >
+            <img src={candrixLogo} alt="Candrix logo" className="w-full max-w-[220px] h-auto" loading="lazy" />
+          </a>
+          <div className="md:col-span-8 p-7 md:p-10">
+            <p className="text-sm text-star">My company</p>
+            <h3 className="mt-1.5 font-serif text-3xl text-mist">{COMPANY.name}</h3>
+            <p className="mt-1 text-sm text-haze">{COMPANY.tagline}</p>
+            <p className="mt-5 text-mist/85 leading-relaxed max-w-[62ch]">{COMPANY.summary}</p>
+            <dl className="mt-6 grid sm:grid-cols-3 gap-x-8 gap-y-4">
+              {COMPANY.facts.map(([k, v]) => (
+                <div key={k} className="border-t border-white/10 pt-3">
+                  <dt className="text-xs text-haze">{k}</dt>
+                  <dd className="mt-1 text-[15px] text-mist">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <a
+              href={CANDRIX_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-7 inline-flex items-center gap-1.5 text-sm text-mist underline decoration-white/25 underline-offset-4 transition-colors hover:text-blush hover:decoration-blush/60"
+            >
+              Visit the Candrix website
+              <ArrowUpRight className="w-4 h-4" />
+            </a>
           </div>
         </div>
       </div>

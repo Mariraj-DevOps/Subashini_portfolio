@@ -16,24 +16,24 @@ interface Group {
 
 const groups: Group[] = [
   {
-    title: 'AI and data',
-    note: 'Cleaning, modelling and visualising data',
-    skills: ['Python', 'NumPy', 'Pandas', 'Matplotlib', 'Power BI', 'Tableau', 'Data Virtualization', 'Data Processing & Modeling'],
+    title: 'Smart spaces and AV',
+    note: 'Rooms that work the same in person and on a hybrid call',
+    skills: ['AV integration', 'Smart boardrooms', 'Conference halls', 'Video conferencing', 'DSP tuning & acoustics', 'AV over IP'],
   },
   {
-    title: 'Web development',
-    note: 'Interfaces and the APIs behind them',
-    skills: ['HTML', 'CSS', 'JavaScript', 'React.js', 'REST API', 'Python'],
+    title: 'Digital twins and smart buildings',
+    note: 'A live 3D model of a building, connected to its sensors',
+    skills: ['Digital twins', '3D visualisation & BIM', 'IoT monitoring', 'Energy & space analytics', 'Asset maintenance', 'Construction progress in 3D'],
   },
   {
-    title: 'Databases',
-    note: 'Relational and document stores',
-    skills: ['MySQL', 'PostgreSQL', 'MongoDB'],
+    title: 'Software and products',
+    note: 'Platforms built around how a team actually works',
+    skills: ['Custom software', 'Websites', 'Mobile apps', 'ERP systems', 'UI/UX design', 'Brand identity'],
   },
   {
-    title: 'Everyday tools',
-    note: 'What I work in every day',
-    skills: ['VS Code', 'Git & GitHub', 'Google Colab', 'Advanced MS Excel', 'MS Office'],
+    title: 'Infrastructure and consulting',
+    note: 'The networks and cloud underneath everything',
+    skills: ['Network infrastructure', 'IT integration', 'Cloud & DevOps', 'Cabling & Wi-Fi', 'Technical consulting', 'Maintenance & support'],
   },
 ];
 
@@ -146,9 +146,9 @@ const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: s
     <div className="md:min-h-screen py-24 md:py-28 relative">
       <div className="max-w-6xl mx-auto px-6 sm:px-8 relative z-10">
         <div ref={titleRef} className="max-w-xl mb-16 md:mb-20">
-          <RevealHeading text="Skills" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
+          <RevealHeading text="Services" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
           <p className="mt-5 text-haze text-base md:text-lg leading-relaxed">
-            The languages, libraries and tools I use to turn data into insight and ideas into working software.
+            What Candrix delivers, across four practices. As founder I lead the strategy, the client relationships and the delivery of each one.
           </p>
         </div>
 
@@ -161,6 +161,11 @@ const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: s
             </section>
           ))}
         </div>
+
+        <p className="mt-20 md:mt-24 max-w-3xl text-sm text-haze leading-relaxed border-t border-white/10 pt-6">
+          <span className="text-star">Hands-on with </span>
+          React, Node.js, PostgreSQL, Python, Power BI and Tableau. I still write code and read the data on our own projects.
+        </p>
       </div>
     </div>
   );

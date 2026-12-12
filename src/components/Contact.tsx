@@ -103,7 +103,7 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
           <div ref={titleRef} className="lg:col-span-6">
             <RevealHeading text="Let's work together" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
             <p className="mt-5 max-w-md text-haze text-base md:text-lg leading-relaxed">
-              Have a project, an internship or just a question? Write to me and I will get back to you.
+              Planning a boardroom, a building or a piece of software? Tell me about it and I will get back to you myself.
             </p>
 
             <div ref={infoRef} className="mt-12">
@@ -208,7 +208,7 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
         </div>
 
         <div ref={footerRef} className="mt-24 pt-8 border-t border-white/[0.08] flex flex-col sm:flex-row gap-2 justify-between text-sm text-haze">
-          <p>© {new Date().getFullYear()} Subashini</p>
+          <p>© {new Date().getFullYear()} Gnana Subashini R · Founder &amp; CEO, Candrix</p>
           <p>Made with love and a little magic</p>
         </div>
       </div>

@@ -31,8 +31,8 @@ export const candyMessages = {
   sections: {
     hero: { say: "Hi! I'm Candy 👋", emotion: 'wave' },
     about: { say: 'Meet Subashini! 😊', emotion: 'happy' },
-    skills: { say: 'So many skills! ✨', emotion: 'excited' },
-    projects: { say: 'Look what she made! 🎨', emotion: 'point' },
+    skills: { say: 'Everything we build! ✨', emotion: 'excited' },
+    projects: { say: 'Look what we made! 🎨', emotion: 'point' },
     contact: { say: 'Send her a message! 💌', emotion: 'wave' },
   },
   idle: ['Boo! 👀', 'Peekaboo! 🙈', 'Still here! 😄', 'You can drag me! 🖐️', 'Hehe! 💕'],

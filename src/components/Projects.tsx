@@ -4,7 +4,8 @@ import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useBlurReveal } from '../hooks/useBlurReveal';
-import { ExternalLink, Github, Images, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ExternalLink, Github, Images, X, ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
+import { COMPANY_PROJECTS, CANDRIX_URL } from '../data/company';
 import { motion, AnimatePresence } from 'framer-motion';
 import zoomxImg from '../assets/img/zoomx.png';
 import taskflow1 from '../assets/project/taskflow1.jpeg';
@@ -51,6 +52,14 @@ interface Project {
 
 const ZOOMX_INDEX = 2;
 
+// the small heading that opens each group of projects
+const GroupHead: React.FC<{ label: string; note: React.ReactNode }> = ({ label, note }) => (
+  <div data-reveal className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-8 border-b border-white/10 pb-5 !mb-[-2rem] md:!mb-[-3rem]">
+    <h3 className="font-serif text-2xl md:text-3xl text-mist shrink-0">{label}</h3>
+    <p className="text-sm text-haze leading-relaxed sm:pb-1">{note}</p>
+  </div>
+);
+
 const Projects: React.FC<{ currentSection: string }> = () => {
   const projectsRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
@@ -60,7 +69,7 @@ const Projects: React.FC<{ currentSection: string }> = () => {
 
 
   // Soft blur-in as the title and each project card come onto the screen
-  useBlurReveal(() => [titleRef.current, ...(gridRef.current ? Array.from(gridRef.current.children) : [])]);
+  useBlurReveal(() => [titleRef.current, ...(gridRef.current ? Array.from(gridRef.current.querySelectorAll('[data-reveal]')) : [])]);
 
   // While scrolling: each pile of screenshots deals itself out into a fan, and the words drift
   // a little slower than the pictures (a soft depth effect). Tied to the scroll, so it plays back too.
@@ -408,16 +417,79 @@ const Projects: React.FC<{ currentSection: string }> = () => {
         <div ref={titleRef} className="max-w-xl mb-16 md:mb-24">
           <RevealHeading text="Projects" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
           <p className="mt-5 text-haze text-base md:text-lg leading-relaxed">
-            Apps I have designed and built, from a team task manager to an AI sketch maker.
+            The work we deliver for clients at Candrix, and the apps I still build on my own.
           </p>
         </div>
 
         <div ref={gridRef} className="space-y-24 md:space-y-32">
-          {projects.map((project, index) => {
-            const shots = (project.images || [project.image]).slice(0, 3);
+          <GroupHead
+            label="Company projects"
+            note={<>Delivered by our team at Candrix. Each one opens its full case study on the <a href={CANDRIX_URL} target="_blank" rel="noopener noreferrer" className="text-mist underline decoration-white/25 underline-offset-4 hover:text-blush hover:decoration-blush/60">Candrix website</a>.</>}
+          />
+          {COMPANY_PROJECTS.map((project, index) => {
             const flip = index % 2 === 1;
             return (
-              <article key={project.title} className="grid md:grid-cols-12 gap-10 md:gap-14 items-center">
+              <article key={project.title} data-reveal className="grid md:grid-cols-12 gap-10 md:gap-14 items-center">
+                <a
+                  href={project.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onPointerMove={tilt}
+                  onPointerLeave={untilt}
+                  aria-label={`Read the ${project.title} case study on the Candrix website`}
+                  className={`shot-fan group relative block w-full aspect-[16/11] md:col-span-7 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-blush ${flip ? 'md:order-2' : ''}`}
+                >
+                  {project.images
+                    .map((src, k) => ({ src, k }))
+                    .reverse()
+                    .map(({ src, k }) => (
+                      <img
+                        key={k}
+                        src={src}
+                        alt=""
+                        loading="lazy"
+                        draggable={false}
+                        className={`shot shot-${k} absolute inset-0 w-full h-full object-cover object-top rounded-xl border border-white/10 bg-plum`}
+                      />
+                    ))}
+                  <span className="absolute bottom-4 left-4 z-10 inline-flex items-center gap-2 rounded-full bg-night/75 backdrop-blur px-3.5 py-1.5 text-xs text-mist opacity-0 translate-y-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100">
+                    <ArrowUpRight size={14} />
+                    Opens on candrix
+                  </span>
+                </a>
+
+                <div data-drift className={`md:col-span-5 ${flip ? 'md:order-1' : ''}`}>
+                  <p className="text-sm text-star">
+                    Candrix · {project.category}, {project.year}
+                  </p>
+                  <RevealHeading as="h3" text={project.title} className="mt-2 font-serif text-3xl md:text-[40px] leading-tight text-mist" />
+                  <p className="mt-5 text-haze leading-relaxed max-w-[52ch]">{project.description}</p>
+                  <p className="mt-5 text-sm text-mist/80 leading-relaxed">
+                    <span className="text-haze">What we delivered </span>
+                    {project.delivered.join(', ')}
+                  </p>
+                  <div className="mt-8 flex flex-wrap gap-3">
+                    <a
+                      href={project.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full bg-blush px-5 py-2.5 text-sm font-medium text-night transition-colors hover:bg-[#f7bdd5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
+                    >
+                      Read the case study
+                      <ArrowUpRight size={16} />
+                    </a>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+
+          <GroupHead label="Personal projects" note="Apps I designed and built on my own, from a team task manager to an AI sketch maker." />
+          {projects.map((project, index) => {
+            const shots = (project.images || [project.image]).slice(0, 3);
+            const flip = (index + COMPANY_PROJECTS.length) % 2 === 1;
+            return (
+              <article key={project.title} data-reveal className="grid md:grid-cols-12 gap-10 md:gap-14 items-center">
                 {/* screenshots fanned like prints on a desk; hover spreads them, click opens the gallery */}
                 <button
                   type="button"

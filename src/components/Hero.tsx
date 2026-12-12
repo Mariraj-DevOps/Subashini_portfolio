@@ -349,10 +349,10 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
 
             <div className="space-y-3 mt-4">
               <h4 className="text-2xl sm:text-3xl lg:text-4xl text-white font-serif">
-                Creative Developer
+                Founder &amp; CEO, Candrix
               </h4>
               <p className="text-base sm:text-lg lg:text-xl text-pink-100 leading-relaxed max-w-lg mx-auto lg:mx-0">
-                Crafting beautiful digital experiences with a touch of magic ✨
+                Smart spaces, connected buildings and the software that runs them.
               </p>
             </div>
 
@@ -375,7 +375,7 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
                 }}
               >
                 <FolderKanban size={18} />
-                <span>See my projects</span>
+                <span>See our work</span>
               </button>
 
               <Magnet
