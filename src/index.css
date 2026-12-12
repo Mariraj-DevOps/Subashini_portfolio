@@ -380,10 +380,31 @@ body::-webkit-scrollbar {
   }
 }
 
-/* How I work: big outlined numbers that fill with pink on hover */
-.process-num {
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(244, 166, 198, 0.55);
-  transition: color 0.4s ease, -webkit-text-stroke-color 0.4s ease;
+/* How I lead your project: the road map */
+.rm-road { fill: none; stroke: rgba(237, 231, 244, 0.06); stroke-width: 22; stroke-linecap: round; }
+.rm-lane { fill: none; stroke: rgba(232, 201, 142, 0.45); stroke-width: 1.5; stroke-dasharray: 3 11; stroke-linecap: round; }
+.rm-fill {
+  fill: none; stroke: #F4A6C6; stroke-width: 2.5; stroke-linecap: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  filter: drop-shadow(0 0 6px rgba(244, 166, 198, 0.6));
+  transition: stroke-dashoffset 0.15s linear;
 }
-.group:hover .process-num { color: #F4A6C6; -webkit-text-stroke-color: #F4A6C6; }
+.rm-pin { position: absolute; top: 18px; left: 4px; width: 40px; height: 48px; z-index: 2; }
+@media (min-width: 768px) {
+  .rm-stop.is-left .rm-pin { left: calc(50% - 20px - 46px); }
+  .rm-stop.is-right .rm-pin { left: calc(50% - 20px + 46px); }
+}
+.rm-pin-head {
+  position: absolute; top: 0; left: 0; width: 40px; height: 40px;
+  border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+  background: #1A1128; border: 1.5px solid rgba(232, 201, 142, 0.55);
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.4s, border-color 0.4s, box-shadow 0.4s;
+}
+.rm-pin-head > span { transform: rotate(45deg); font: 500 13px/1 'Playfair Display', serif; color: #E8C98E; transition: color 0.4s; }
+.rm-pin.is-lit .rm-pin-head { background: #F4A6C6; border-color: #F4A6C6; box-shadow: 0 0 18px rgba(244, 166, 198, 0.55); }
+.rm-pin.is-lit .rm-pin-head > span { color: #0C0717; }
+.rm-card { background: rgba(26, 17, 40, 0.92); position: relative; z-index: 1; transition: border-color 0.3s; }
+.rm-card:hover { border-color: rgba(244, 166, 198, 0.35); }
+.rm-end { transition: box-shadow 0.4s, background 0.4s; }
+.rm-end.is-lit { box-shadow: 0 0 22px rgba(244, 166, 198, 0.35); }
