@@ -5,6 +5,7 @@ import Hero from './components/Hero';
 import WorkStrip from './components/WorkStrip';
 import About from './components/About';
 import Skills from './components/Skills';
+import Process from './components/Process';
 import Projects from './components/Projects';
 import Contact from './components/Contact';
 import ThreeBackground from './components/ThreeBackground';
@@ -139,6 +140,7 @@ function App() {
             </section>
             <section id="skills" className="md:min-h-screen">
               <Skills currentSection={currentSection} />
+              <Process />
             </section>
             <section id="projects" className="md:min-h-screen">
               <Projects currentSection={currentSection} />

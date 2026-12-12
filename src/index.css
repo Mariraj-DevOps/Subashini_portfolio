@@ -379,3 +379,11 @@ body::-webkit-scrollbar {
     backdrop-filter: none !important;
   }
 }
+
+/* How I work: big outlined numbers that fill with pink on hover */
+.process-num {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(244, 166, 198, 0.55);
+  transition: color 0.4s ease, -webkit-text-stroke-color 0.4s ease;
+}
+.group:hover .process-num { color: #F4A6C6; -webkit-text-stroke-color: #F4A6C6; }
