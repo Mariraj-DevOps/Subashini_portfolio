@@ -5,8 +5,8 @@ export const mariMessages = {
   sections: {
     hero: { say: "Hi! I'm Mari 👋", emotion: 'wave' },
     about: { say: 'Psst… this part is all about me 😊', emotion: 'shy' },
-    skills: { say: "I've been practising all of these! 💪", emotion: 'excited' },
-    projects: { say: 'Ooh, look what I built! ✨', emotion: 'point' },
+    skills: { say: 'Everything we build! 💪', emotion: 'excited' },
+    projects: { say: 'Ooh, look what we built! ✨', emotion: 'point' },
     contact: { say: "Say hello, I'd love that! 💌", emotion: 'wave' },
   },
   idle: ['Boo! 👀', 'Still here! 😄', 'Just checking on you 👀', 'You can drag me! 🖐️', 'Hehe, hiding… 🙈'],
