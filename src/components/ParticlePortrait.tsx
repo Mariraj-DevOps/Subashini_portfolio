@@ -114,11 +114,13 @@ const ParticlePortrait: React.FC<Props> = ({ src, alt, className = '', onReady }
         // soft edges (and the faded bottom) thin out into scattered dots instead of a hard line
         if (a < 0.06 || (dither && Math.random() > a * 1.6)) return;
         const j = (Math.min(bh - 1, Math.floor((y / H) * bh)) * bw + Math.min(bw - 1, Math.floor((x / W) * bw))) * 4;
-        const bA = blur[j + 3] / 255 || 1;
-        // unsharp mask: colour + (colour - local average)
-        let r = px[i] + (px[i] - blur[j] / bA) * SHARP;
-        let g = px[i + 1] + (px[i + 1] - blur[j + 1] / bA) * SHARP;
-        let b = px[i + 2] + (px[i + 2] - blur[j + 2] / bA) * SHARP;
+        // unsharp mask: colour + (colour - local average). The average is already un-premultiplied by the
+        // browser; near the outline it is only partly covered, so sharpen less there (keeps the cheek / jaw line clean)
+        const bA = blur[j + 3] / 255;
+        const sh2 = SHARP * bA * bA;
+        let r = px[i] + (px[i] - blur[j]) * sh2;
+        let g = px[i + 1] + (px[i + 1] - blur[j + 1]) * sh2;
+        let b = px[i + 2] + (px[i + 2] - blur[j + 2]) * sh2;
         r = r < 0 ? 0 : r > 255 ? 255 : r; g = g < 0 ? 0 : g > 255 ? 255 : g; b = b < 0 ? 0 : b > 255 ? 255 : b;
         let L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
         if (L < 0.24) {
