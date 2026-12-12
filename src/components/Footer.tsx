@@ -1,5 +1,5 @@
 import React from 'react';
-import { Github, Linkedin, Instagram, Mail, Phone } from 'lucide-react';
+import { Github, Linkedin, Instagram, Mail, Phone, MapPin } from 'lucide-react';
 import { CANDRIX_URL } from '../data/company';
 
 const LINKS = [
@@ -53,6 +53,9 @@ const Footer: React.FC<{ onNavigate: (id: string) => void }> = ({ onNavigate }) 
               <a href="tel:+918056576125" className="inline-flex items-center gap-3 transition-colors hover:text-[#e2c9a2]">
                 <Phone className="h-4 w-4 text-[#cba97c]" /> +91 80565 76125
               </a>
+            </li>
+            <li className="inline-flex items-center gap-3">
+              <MapPin className="h-4 w-4 text-[#cba97c]" /> Tuticorin, Tamil Nadu, India
             </li>
           </ul>
           <div className="mt-6 flex gap-3">

@@ -1,14 +1,12 @@
 import React, { useRef, useState } from 'react';
 import RevealHeading from './RevealHeading';
 import { useBlurReveal } from '../hooks/useBlurReveal';
-import { Phone, MapPin, Github, Linkedin, Instagram, Send, Copy, Check } from 'lucide-react';
+import { Send } from 'lucide-react';
 
-const EMAIL = 'subashinioffcl@gmail.com';
 
 const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: string) => void; locomotiveScroll?: any }> = () => {
   const contactRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
-  const infoRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   const [formData, setFormData] = useState({
@@ -19,27 +17,10 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [status, setStatus] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null);
-  const [copied, setCopied] = useState(false);
 
 
   // Soft blur-in as each part comes onto the screen
-  useBlurReveal(() => [titleRef.current, infoRef.current, formRef.current]);
-
-  const socialLinks = [
-    { icon: <Github className="w-[18px] h-[18px]" />, name: 'GitHub', href: 'https://github.com/Gnana-Subashini' },
-    { icon: <Linkedin className="w-[18px] h-[18px]" />, name: 'LinkedIn', href: 'https://www.linkedin.com/in/gnana-subashini-r' },
-    { icon: <Instagram className="w-[18px] h-[18px]" />, name: 'Instagram', href: 'https://www.instagram.com/_zsubx_/' },
-  ];
-
-  const copyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(EMAIL);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      window.location.href = `mailto:${EMAIL}`;
-    }
-  };
+  useBlurReveal(() => [titleRef.current, formRef.current]);
 
   // Handle input change
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -99,7 +80,7 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
       <div className="max-w-6xl mx-auto px-6 sm:px-8">
         <div className="grid lg:grid-cols-12 gap-16 lg:gap-20">
           {/* left: say hello */}
-          <div ref={titleRef} className="lg:col-span-6">
+          <div ref={titleRef} className="lg:col-span-6 lg:self-center">
             <p className="eyebrow mb-4">IV · Contact</p>
             <RevealHeading text="Let's work *together*" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
             <div className="crest mt-5" aria-hidden="true"><img src="/brand/candrix-icon-reversed.svg" alt="" /></div>
@@ -107,53 +88,6 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
               Planning a boardroom, a building or a piece of software? Tell me about it and I will get back to you myself.
             </p>
 
-            <div ref={infoRef} className="mt-12">
-              <div className="flex items-center gap-3 flex-wrap">
-                <a
-                  href={`mailto:${EMAIL}`}
-                  className="draw-underline font-serif text-2xl sm:text-3xl text-mist pb-2 transition-colors hover:text-blush break-all"
-                >
-                  {EMAIL}
-                </a>
-                <button
-                  type="button"
-                  onClick={copyEmail}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs text-haze transition-colors hover:text-mist hover:border-white/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blush"
-                  aria-live="polite"
-                >
-                  {copied ? <Check size={14} className="text-blush" /> : <Copy size={14} />}
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-
-              <ul className="mt-10 space-y-4 text-mist/90">
-                <li>
-                  <a href="tel:+918056576125" className="inline-flex items-center gap-3 hover:text-blush transition-colors">
-                    <Phone size={18} className="text-star" />
-                    +91 80565 76125
-                  </a>
-                </li>
-                <li className="inline-flex items-center gap-3">
-                  <MapPin size={18} className="text-star" />
-                  Tuticorin, Tamil Nadu, India
-                </li>
-              </ul>
-
-              <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3">
-                {socialLinks.map((s) => (
-                  <a
-                    key={s.name}
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-sm text-haze transition-colors hover:text-blush focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush rounded"
-                  >
-                    {s.icon}
-                    {s.name}
-                  </a>
-                ))}
-              </div>
-            </div>
           </div>
 
           {/* right: the form */}
