@@ -277,9 +277,9 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
         "Computer Science graduate, with roots in full-stack development, data and analytics.",
     },
     {
-      title: "What I believe",
+      title: "How I lead",
       description:
-        "A room should feel effortless to the people in it. The engineering is there so nobody has to think about it.",
+        "Business first, technical depth throughout, and one person accountable from first call to handover.",
     },
   ];
 
@@ -332,10 +332,10 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
                   />
                 </div>
 
-                <div className="absolute -top-1 -left-1 w-3 h-3 border-t-2 border-l-2 border-purple-400 rounded-tl-lg" />
-                <div className="absolute -top-1 -right-1 w-3 h-3 border-t-2 border-r-2 border-purple-400 rounded-tr-lg" />
-                <div className="absolute -bottom-1 -left-1 w-3 h-3 border-b-2 border-l-2 border-purple-400 rounded-bl-lg" />
-                <div className="absolute -bottom-1 -right-1 w-3 h-3 border-b-2 border-r-2 border-purple-400 rounded-br-lg" />
+                <div className="absolute -top-1 -left-1 w-3 h-3 border-t-2 border-l-2 border-[#cba97c] rounded-tl-lg" />
+                <div className="absolute -top-1 -right-1 w-3 h-3 border-t-2 border-r-2 border-[#cba97c] rounded-tr-lg" />
+                <div className="absolute -bottom-1 -left-1 w-3 h-3 border-b-2 border-l-2 border-[#cba97c] rounded-bl-lg" />
+                <div className="absolute -bottom-1 -right-1 w-3 h-3 border-b-2 border-r-2 border-[#cba97c] rounded-br-lg" />
 
                 <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
                   <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
@@ -350,7 +350,8 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
           {/* CONTENT WITH PURPLE GLASS EFFECTS */}
           <div ref={contentRef} className="space-y-2">
             <div>
-              <RevealHeading text="About me" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
+              <p className="eyebrow mb-4">01 · About</p>
+              <RevealHeading text="About *me*" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
             </div>
 
             <p className="pt-4 text-mist/90 text-lg leading-relaxed max-w-[56ch] [text-shadow:0_1px_12px_#0C0717]">
@@ -377,7 +378,7 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
               <a
                 href={COMPANY_PROFILE_PDF}
                 download="Candrix company profile.pdf"
-                className="group relative bg-blush text-night px-7 py-3 rounded-full font-medium text-center transition-colors duration-300 hover:bg-[#f7bdd5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
+                className="btn-royal group relative bg-blush text-night px-7 py-3 rounded-full font-medium text-center transition-colors duration-300 hover:bg-[#f7bdd5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
               >
                 <span className="relative z-10 flex items-center justify-center gap-2">
                   <Download className="w-4 h-4" />
@@ -398,7 +399,7 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
                     scrollToElement(element);
                   }
                 }}
-                className="group relative border border-white/15 text-mist px-7 py-3 rounded-full font-medium text-center transition-colors duration-300 hover:border-blush/60 hover:text-blush focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
+                className="btn-gold-line group relative border border-white/15 text-mist px-7 py-3 rounded-full font-medium text-center transition-colors duration-300 hover:border-blush/60 hover:text-blush focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
               >
                 <span className="relative z-10 flex items-center justify-center gap-2">
                   <Mail className="w-4 h-4" />
@@ -410,7 +411,7 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
         </div>
 
         {/* the company, with its logo in true colours on a light surface */}
-        <div ref={companyRef} className="mt-20 md:mt-24 grid md:grid-cols-12 overflow-hidden rounded-2xl border border-white/10 bg-plum/70">
+        <div ref={companyRef} className="mt-20 md:mt-24 grid md:grid-cols-12 overflow-hidden rounded-2xl border border-[#cba97c]/25 bg-plum/70">
           <a
             href={CANDRIX_URL}
             target="_blank"

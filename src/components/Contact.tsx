@@ -10,7 +10,6 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
   const titleRef = useRef<HTMLDivElement>(null);
   const infoRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const footerRef = useRef<HTMLDivElement>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -24,7 +23,7 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
 
 
   // Soft blur-in as each part comes onto the screen
-  useBlurReveal(() => [titleRef.current, infoRef.current, formRef.current, footerRef.current]);
+  useBlurReveal(() => [titleRef.current, infoRef.current, formRef.current]);
 
   const socialLinks = [
     { icon: <Github className="w-[18px] h-[18px]" />, name: 'GitHub', href: 'https://github.com/Gnana-Subashini' },
@@ -96,12 +95,13 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
   const label = 'block text-sm text-haze';
 
   return (
-    <div ref={contactRef} id="contact" className="md:min-h-screen pt-24 md:pt-28 pb-10">
+    <div ref={contactRef} id="contact" className="md:min-h-screen pt-24 md:pt-28 pb-24">
       <div className="max-w-6xl mx-auto px-6 sm:px-8">
         <div className="grid lg:grid-cols-12 gap-16 lg:gap-20">
           {/* left: say hello */}
           <div ref={titleRef} className="lg:col-span-6">
-            <RevealHeading text="Let's work together" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
+            <p className="eyebrow mb-4">04 · Contact</p>
+            <RevealHeading text="Let's work *together*" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
             <p className="mt-5 max-w-md text-haze text-base md:text-lg leading-relaxed">
               Planning a boardroom, a building or a piece of software? Tell me about it and I will get back to you myself.
             </p>
@@ -188,7 +188,7 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex items-center gap-2 rounded-full bg-blush px-7 py-3 text-sm font-medium text-night transition-colors hover:bg-[#f7bdd5] disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
+                  className="btn-royal inline-flex items-center gap-2 rounded-full bg-blush px-7 py-3 text-sm font-medium text-night transition-colors hover:bg-[#f7bdd5] disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
                 >
                   {isSubmitting ? (
                     <span className="w-4 h-4 border-2 border-night/30 border-t-night rounded-full animate-spin" />
@@ -207,10 +207,6 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
           </form>
         </div>
 
-        <div ref={footerRef} className="mt-24 pt-8 border-t border-white/[0.08] flex flex-col sm:flex-row gap-2 justify-between text-sm text-haze">
-          <p>© {new Date().getFullYear()} Gnana Subashini R · Founder &amp; CEO, Candrix</p>
-          <p>Made with love and a little magic</p>
-        </div>
       </div>
     </div>
   );

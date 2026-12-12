@@ -98,8 +98,8 @@ const Process: React.FC = () => {
       {/* heading row: title on the left, the intro beside it on wide screens */}
       <div ref={headRef} className="grid gap-6 md:grid-cols-2 md:items-end md:gap-16 mb-12 md:mb-16">
         <div>
-          <p className="text-xs uppercase tracking-[0.25em] text-star">Strategy, engineering and trust</p>
-          <h3 className="mt-3 font-serif text-4xl md:text-5xl text-mist leading-[1.1]">How I lead your project</h3>
+          <p className="eyebrow">Strategy, engineering and trust</p>
+          <h3 className="mt-4 font-serif text-4xl md:text-5xl text-mist leading-[1.1]">How I <span className="accent-serif">lead</span> your project</h3>
         </div>
         <p className="text-haze leading-relaxed md:text-lg">
           As founder and CEO I look after the whole of it: the business reasons behind it, the technical design across every layer, and the promises we keep along the way.

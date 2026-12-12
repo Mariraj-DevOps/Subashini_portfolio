@@ -6,13 +6,19 @@ import React from 'react';
  */
 const RevealHeading: React.FC<{ text: string; className?: string; as?: 'h2' | 'h3' }> = ({ text, className = '', as = 'h2' }) => {
   const Tag = as;
+  // a word written as *word* is set in gold italic serif
   return (
-    <Tag className={className} aria-label={text}>
-      {text.split(' ').map((word, i) => (
-        <span key={i} className="word-mask" aria-hidden="true">
-          <span style={{ '--w': i } as React.CSSProperties}>{word}</span>
-        </span>
-      ))}
+    <Tag className={className} aria-label={text.replace(/\*/g, '')}>
+      {text.split(' ').map((word, i) => {
+        const accent = /^\*.+\*$/.test(word);
+        return (
+          <span key={i} className={`word-mask ${accent ? 'has-accent' : ''}`} aria-hidden="true">
+            <span style={{ '--w': i } as React.CSSProperties} className={accent ? 'accent-serif' : undefined}>
+              {accent ? word.slice(1, -1) : word}
+            </span>
+          </span>
+        );
+      })}
     </Tag>
   );
 };

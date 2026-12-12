@@ -156,22 +156,22 @@ const ProjectList: React.FC<{
                   </p>
                   <div className="mt-5 flex flex-wrap gap-2.5">
                     {cp && (
-                      <a href={cp.link} target="_blank" rel="noopener noreferrer" className={`${btn} bg-blush font-medium text-night hover:bg-[#f7bdd5]`}>
+                      <a href={cp.link} target="_blank" rel="noopener noreferrer" className={`${btn} btn-royal bg-blush font-medium text-night hover:bg-[#f7bdd5]`}>
                         Read the case study <ArrowUpRight size={15} />
                       </a>
                     )}
                     {pp && (
-                      <button type="button" onClick={() => onOpenGallery(i)} className={`${btn} bg-blush font-medium text-night hover:bg-[#f7bdd5]`}>
+                      <button type="button" onClick={() => onOpenGallery(i)} className={`${btn} btn-royal bg-blush font-medium text-night hover:bg-[#f7bdd5]`}>
                         <Images size={15} /> View screenshots
                       </button>
                     )}
                     {pp?.githubLink && (
-                      <a href={pp.githubLink} target="_blank" rel="noopener noreferrer" className={`${btn} border border-white/15 text-mist hover:border-blush/60 hover:text-blush`}>
+                      <a href={pp.githubLink} target="_blank" rel="noopener noreferrer" className={`${btn} btn-gold-line border border-white/15 text-mist`}>
                         <Github size={15} /> Code on GitHub
                       </a>
                     )}
                     {pp?.liveLink && (
-                      <a href={pp.liveLink} target="_blank" rel="noopener noreferrer" className={`${btn} border border-white/15 text-mist hover:border-blush/60 hover:text-blush`}>
+                      <a href={pp.liveLink} target="_blank" rel="noopener noreferrer" className={`${btn} btn-gold-line border border-white/15 text-mist`}>
                         <ExternalLink size={15} /> Open the app
                       </a>
                     )}
@@ -570,7 +570,8 @@ const Projects: React.FC<{ currentSection: string }> = () => {
     <div ref={projectsRef} id="projects" className="md:min-h-screen py-24 md:py-28">
       <div className="max-w-6xl mx-auto px-6 sm:px-8">
         <div ref={titleRef} className="max-w-xl mb-14 md:mb-20">
-          <RevealHeading text="Projects" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
+          <p className="eyebrow mb-4">03 · Projects</p>
+          <RevealHeading text="Selected *projects*" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
           <p className="mt-5 text-haze text-base md:text-lg leading-relaxed">
             Client work we deliver at Candrix, and the apps I build on my own. Open a stack to see every project.
           </p>
@@ -620,7 +621,7 @@ const Projects: React.FC<{ currentSection: string }> = () => {
                 <button
                   type="button"
                   onClick={() => setOpenList(st.kind)}
-                  className="mt-7 inline-flex items-center gap-2 rounded-full bg-blush px-5 py-2.5 text-sm font-medium text-night transition-colors hover:bg-[#f7bdd5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
+                  className="btn-royal mt-7 inline-flex items-center gap-2 rounded-full bg-blush px-5 py-2.5 text-sm font-medium text-night transition-colors hover:bg-[#f7bdd5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
                 >
                   <LayoutList size={16} />
                   View all {st.items.length}

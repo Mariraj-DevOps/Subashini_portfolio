@@ -362,7 +362,7 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
               className="flex flex-col sm:flex-row sm:flex-wrap items-center gap-x-4 gap-y-3 pt-6 justify-center lg:justify-start"
             >
               <button
-                className="group whitespace-nowrap bg-blush text-night px-7 py-3 rounded-full font-medium transition-colors duration-300 hover:bg-[#f7bdd5] flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
+                className="btn-royal group whitespace-nowrap bg-blush text-night px-7 py-3 rounded-full font-medium transition-colors duration-300 hover:bg-[#f7bdd5] flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
                 onClick={() => {
                   const element = document.getElementById('projects');
                   if (element) {
@@ -385,7 +385,7 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
                 inactiveTransition="transform 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1)"
               >
                 <button
-                  className="group whitespace-nowrap border border-white/15 text-mist px-7 py-3 rounded-full font-medium transition-colors duration-300 hover:border-blush/60 hover:text-blush flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
+                  className="btn-gold-line group whitespace-nowrap border border-white/15 text-mist px-7 py-3 rounded-full font-medium transition-colors duration-300 hover:border-blush/60 hover:text-blush flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
                   onClick={() => {
                     const element = document.getElementById('contact');
                     if (element) {

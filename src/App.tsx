@@ -8,6 +8,8 @@ import Skills from './components/Skills';
 import Process from './components/Process';
 import Projects from './components/Projects';
 import Contact from './components/Contact';
+import Statement from './components/Statement';
+import Footer from './components/Footer';
 import ThreeBackground from './components/ThreeBackground';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -126,6 +128,8 @@ function App() {
         />
       )}
 
+      {!showSplash && <div className="velvet" aria-hidden="true" />}
+
       <div
         className={`transition-opacity duration-1000 ${contentVisible ? 'opacity-100' : 'opacity-0'}`}
       >
@@ -138,6 +142,7 @@ function App() {
             <section id="about" className="md:min-h-screen">
               <About currentSection={currentSection} setCurrentSection={navigateToSection} />
             </section>
+            <Statement />
             <section id="skills" className="md:min-h-screen">
               <Skills currentSection={currentSection} />
               <Process />
@@ -150,6 +155,7 @@ function App() {
             </section>
           </main>
         )}
+        {!showSplash && <Footer onNavigate={navigateToSection} />}
       </div>
 
       {!showSplash && (
