@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import SplashScreen from './components/SplashScreen';
 import Navigation from './components/Navigation';
 import Hero from './components/Hero';
+import WorkStrip from './components/WorkStrip';
 import About from './components/About';
 import Skills from './components/Skills';
 import Projects from './components/Projects';
@@ -9,7 +10,7 @@ import Contact from './components/Contact';
 import ThreeBackground from './components/ThreeBackground';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { startSmoothScroll, stopSmoothScroll } from './utils/smoothScroll';
+import { startSmoothScroll, stopSmoothScroll, scrollToElementAt } from './utils/smoothScroll';
 import { candyMessages } from './buddy/messages';
 import portraitPic from './assets/img/suba-portrait.webp';
 import SafeBoundary from './components/SafeBoundary';
@@ -54,6 +55,20 @@ function App() {
       }, 100);
     }
   }, [showSplash]);
+
+  // the helper's tour: bring a section's heading to the upper part of the screen
+  useEffect(() => {
+    const onTourScroll = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      const sec = document.getElementById(id);
+      const target = (sec?.querySelector('h2') as HTMLElement | null) || sec;
+      if (!target) return;
+      setCurrentSection(id);
+      scrollToElementAt(target, Math.round(window.innerHeight * 0.3));
+    };
+    window.addEventListener('buddy-tour-scroll', onTourScroll);
+    return () => window.removeEventListener('buddy-tour-scroll', onTourScroll);
+  }, []);
 
   // smooth, eased scrolling (driven by GSAP's ticker so it stays in step with ScrollTrigger)
   useEffect(() => {
@@ -117,6 +132,7 @@ function App() {
           <main className="relative z-10">
             <section id="hero" className="min-h-screen">
               <Hero currentSection={currentSection} setCurrentSection={navigateToSection} />
+              <WorkStrip />
             </section>
             <section id="about" className="md:min-h-screen">
               <About currentSection={currentSection} setCurrentSection={navigateToSection} />

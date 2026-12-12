@@ -137,7 +137,19 @@ const ProjectList: React.FC<{
                 <div>
                   <p className="text-sm text-star">{p.category}, {p.year}</p>
                   <h4 className="mt-1 font-serif text-2xl leading-snug text-mist">{p.title}</h4>
-                  <p className="mt-3 text-[15px] leading-relaxed text-haze">{p.description}</p>
+                  {cp ? (
+                    // the short case: problem, what we built, result
+                    <dl className="mt-3 space-y-2.5 text-[15px] leading-relaxed">
+                      {([['The problem', cp.story.problem], ['What we built', cp.story.built], ['The result', cp.story.result]] as const).map(([k, v]) => (
+                        <div key={k}>
+                          <dt className="text-xs uppercase tracking-wider text-star">{k}</dt>
+                          <dd className="text-haze">{v}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : (
+                    <p className="mt-3 text-[15px] leading-relaxed text-haze">{p.description}</p>
+                  )}
                   <p className="mt-3 text-sm text-mist/80">
                     <span className="text-haze">{cp ? 'What we delivered ' : 'Built with '}</span>
                     {(cp ? cp.delivered : pp!.technologies).join(', ')}

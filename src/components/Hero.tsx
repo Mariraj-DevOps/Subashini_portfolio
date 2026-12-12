@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Mail, FolderKanban } from 'lucide-react';
+import { Mail, FolderKanban, Footprints } from 'lucide-react';
 import portraitPic from "../assets/img/suba-portrait.webp";
 import ParticlePortrait from "./ParticlePortrait";
 import { scrollToElement } from '../utils/smoothScroll';
@@ -359,10 +359,10 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
             {/* CTA Buttons */}
             <div
               ref={ctaRef}
-              className="flex flex-col sm:flex-row items-center gap-4 pt-6 justify-center lg:justify-start"
+              className="flex flex-col sm:flex-row sm:flex-wrap items-center gap-x-4 gap-y-3 pt-6 justify-center lg:justify-start"
             >
               <button
-                className="group bg-blush text-night px-7 py-3 rounded-full font-medium transition-colors duration-300 hover:bg-[#f7bdd5] flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
+                className="group whitespace-nowrap bg-blush text-night px-7 py-3 rounded-full font-medium transition-colors duration-300 hover:bg-[#f7bdd5] flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
                 onClick={() => {
                   const element = document.getElementById('projects');
                   if (element) {
@@ -385,7 +385,7 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
                 inactiveTransition="transform 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1)"
               >
                 <button
-                  className="group border border-white/15 text-mist px-7 py-3 rounded-full font-medium transition-colors duration-300 hover:border-blush/60 hover:text-blush flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
+                  className="group whitespace-nowrap border border-white/15 text-mist px-7 py-3 rounded-full font-medium transition-colors duration-300 hover:border-blush/60 hover:text-blush flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
                   onClick={() => {
                     const element = document.getElementById('contact');
                     if (element) {
@@ -401,6 +401,14 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
                   <span>Let's talk</span>
                 </button>
               </Magnet>
+
+              <button
+                className="group whitespace-nowrap text-mist/75 px-2 py-3 font-medium transition-colors duration-300 hover:text-blush flex items-center gap-2 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
+                onClick={() => window.dispatchEvent(new CustomEvent('buddy-tour'))}
+              >
+                <Footprints size={18} />
+                <span>Show me around</span>
+              </button>
             </div>
           </div>
         </div>

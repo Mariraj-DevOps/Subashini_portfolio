@@ -5,6 +5,17 @@ import React, { useEffect, useRef, useCallback } from 'react';
 // - Simulates Nodes & Connections (SLAM/Graph Theory)
 // - Exact replica of the original 2D canvas behavior
 
+// phones draw the background 30 times a second (the dots move twice as far each time, same speed)
+const IS_PHONE =
+  typeof window !== 'undefined' &&
+  (window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches);
+// visitors who asked for less motion or less data get a still background
+const STILL =
+  typeof window !== 'undefined' &&
+  (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData));
+const STEP = IS_PHONE ? 2 : 1;
+
 const NeuralBackground: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationRef = useRef<number>();
@@ -36,8 +47,8 @@ const NeuralBackground: React.FC = () => {
     }
 
     update() {
-      this.x += this.vx;
-      this.y += this.vy;
+      this.x += this.vx * STEP;
+      this.y += this.vy * STEP;
 
       // Bounce off edges
       if (this.x < 0 || this.x > widthRef.current) this.vx *= -1;
@@ -142,9 +153,18 @@ const NeuralBackground: React.FC = () => {
     }
   }, []);
 
+  const lastDrawRef = useRef(0);
   const animate = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    if (IS_PHONE && !STILL) {
+      const now = performance.now();
+      if (now - lastDrawRef.current < 1000 / 30 - 2) {
+        animationRef.current = requestAnimationFrame(animate);
+        return;
+      }
+      lastDrawRef.current = now;
+    }
 
     const ctx = canvas.getContext('2d', { alpha: false }); // Optimization: set alpha to false if background is solid
     if (!ctx) return;
@@ -160,7 +180,7 @@ const NeuralBackground: React.FC = () => {
     }
     connect(ctx);
 
-    animationRef.current = requestAnimationFrame(animate);
+    if (!STILL) animationRef.current = requestAnimationFrame(animate);
   }, [connect]);
 
   const resize = useCallback(() => {
@@ -206,7 +226,12 @@ const NeuralBackground: React.FC = () => {
 
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseout', handleMouseOut);
-    window.addEventListener('resize', resize);
+    // a still background is drawn again after a resize (changing the canvas size clears it)
+    const onResize = () => {
+      resize();
+      if (STILL) animate();
+    };
+    window.addEventListener('resize', onResize);
 
     // Initialize
     resize();
@@ -216,7 +241,7 @@ const NeuralBackground: React.FC = () => {
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseout', handleMouseOut);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', onResize);
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
       }

@@ -28,3 +28,9 @@ export const scrollToElement = (el: HTMLElement) => {
   if (lenis) lenis.scrollTo(el, { duration: 1.2, easing: (t) => 1 - Math.pow(1 - t, 3) });
   else el.scrollIntoView({ behavior: 'auto', block: 'start' });
 };
+
+/** Glide so that an element ends up `from` pixels below the top of the screen. */
+export const scrollToElementAt = (el: HTMLElement, from: number) => {
+  if (lenis) lenis.scrollTo(el, { offset: -from, duration: 1.2, easing: (t) => 1 - Math.pow(1 - t, 3) });
+  else window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - from, behavior: 'auto' });
+};

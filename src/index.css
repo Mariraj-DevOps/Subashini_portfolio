@@ -398,3 +398,13 @@ body::-webkit-scrollbar {
   .word-mask > span, .constellation .star-dot, .constellation .constellation-star > span:last-child { transform: none; opacity: 1; transition: none; }
   .draw-underline { background-size: 100% 1px; transition: none; }
 }
+
+/* Phones: the frosted-glass blur on the page cards is redrawn on every frame over the moving
+   background, which is heavy for a phone. The cards sit on a dark page, so without it they
+   look the same. (The top bar keeps its blur.) */
+@media (max-width: 767px), (pointer: coarse) {
+  main [class*='backdrop-blur'] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}

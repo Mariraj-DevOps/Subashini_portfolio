@@ -8,7 +8,7 @@ import { Download, Mail, ArrowUpRight } from "lucide-react";
 // ✅ VITE-SAFE IMAGE IMPORT (NO 404 ON VERCEL)
 import aboutPic from "../assets/img/aboutpic1.webp";
 import candrixLogo from "../assets/candrix/candrix-logo-full.svg";
-import { COMPANY, COMPANY_PROFILE_PDF, CANDRIX_URL } from "../data/company";
+import { COMPANY, COMPANY_PROFILE_PDF, CANDRIX_URL, COFOUNDER, FOUNDERS_PICTURE } from '../data/company';
 import { scrollToElement } from '../utils/smoothScroll';
 
 interface AboutProps {
@@ -441,6 +441,23 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
             >
               Visit the Candrix website
               <ArrowUpRight className="w-4 h-4" />
+            </a>
+            {/* my co-founder, with our two characters holding hands */}
+            <a
+              href={COFOUNDER.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group mt-7 flex items-center gap-5 border-t border-white/10 pt-6"
+            >
+              <img src={FOUNDERS_PICTURE} alt="Mari and Candy, our two characters, holding hands" className="h-24 w-auto shrink-0" loading="lazy" />
+              <span className="min-w-0">
+                <span className="block text-sm text-star">My co-founder</span>
+                <span className="block font-serif text-2xl text-mist">{COFOUNDER.name}</span>
+                <span className="block text-sm text-haze">{COFOUNDER.role}</span>
+                <span className="mt-1.5 inline-flex items-center gap-1 text-sm text-mist underline decoration-white/25 underline-offset-4 transition-colors group-hover:text-blush group-hover:decoration-blush/60">
+                  {COFOUNDER.portfolioLabel} <ArrowUpRight className="w-4 h-4" />
+                </span>
+              </span>
             </a>
           </div>
         </div>

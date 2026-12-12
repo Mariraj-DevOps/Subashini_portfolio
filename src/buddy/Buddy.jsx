@@ -638,6 +638,7 @@ export default function Buddy({ who = 'mari', messages }) {
       st.t = 0
       st.act = { kind: 'perchOut', dur: 0.9, x0: st.x, y0: st.y, x1: st.side === 'right' ? vw + 6 : -W - 6 }
       st.perch = null
+      st.byeUntil = 0
       say('')
     }
     const idle = () => st.mode === 'hidden' || st.mode === 'peek' || st.mode === 'stand' || st.mode === 'perch'
@@ -697,6 +698,57 @@ export default function Buddy({ who = 'mari', messages }) {
     }
     window.addEventListener('buddy-nav', onNav)
 
+    // "Show me around": go through the sections one by one, sit on each heading and say what it is
+    const TOUR = ['about', 'skills', 'projects', 'contact']
+    const tourSpot = (id) => {
+      const h = document.getElementById(id)?.querySelector('h2')
+      if (!h) return null
+      const vw = viewW()
+      const vh = window.innerHeight
+      const { W } = st.size
+      const ok = (s) => s.y > 90 && s.y < vh - 60 && s.x > W * 0.45 && s.x < vw - W * 0.45
+      const c = pickLetter(h, ok)
+      return c ? { el: h, node: c.node, i: c.i, text: true } : null
+    }
+    const tourGo = () => {
+      const T = st.tour
+      T.phase = 'scroll'
+      T.t = 0
+      T.spoke = false
+      T.sat = false
+      st.navUntil = performance.now() + 2600
+      st.wantAction = false
+      st.stopHandled = true
+      if (st.mode === 'perch') leavePerch()
+      window.dispatchEvent(new CustomEvent('buddy-tour-scroll', { detail: T.steps[T.i] }))
+    }
+    const tourNext = () => {
+      const T = st.tour
+      T.i += 1
+      if (T.i < T.steps.length) return tourGo()
+      // the end: say goodbye, then hop off after a few seconds
+      st.tour = null
+      st.pendingSection = null
+      st.said = ''
+      say(messages.tour?.end || 'That was the tour! 👋')
+      st.perchStay = st.t + 4.5
+      st.byeUntil = st.t + 4.2
+    }
+    const onTour = () => {
+      if (st.tour) {
+        // pressed again: stop the tour
+        st.tour = null
+        if (st.mode === 'perch') leavePerch()
+        return
+      }
+      if (st.mode === 'drag' || st.mode === 'sit' || st.mode === 'sitDizzy') return
+      const steps = TOUR.filter((id) => document.getElementById(id))
+      if (!steps.length) return
+      st.tour = { steps, i: 0 }
+      tourGo()
+    }
+    window.addEventListener('buddy-tour', onTour)
+
     const step = (now) => {
       raf = requestAnimationFrame(step)
       const dt = Math.min((now - last) / 1000, 1 / 20)
@@ -729,7 +781,7 @@ export default function Buddy({ who = 'mari', messages }) {
         if (ready && Math.abs(st.burst) > 8) startAction(actionFor(st.scrollDir))
       }
       // the page stopped: now and then jump up and sit on a heading or a picture near by
-      if (!st.stopHandled && now - st.lastScrollAt > 1100 && now > st.navUntil) {
+      if (!st.stopHandled && !st.tour && now - st.lastScrollAt > 1100 && now > st.navUntil) {
         if (st.mode === 'hidden' || st.mode === 'peek' || st.mode === 'stand') {
           st.stopHandled = true
           if (!REDUCED && now > 3500 && (!st.perchCount || Math.random() < 0.85)) {
@@ -741,12 +793,40 @@ export default function Buddy({ who = 'mari', messages }) {
         else if (now - st.lastScrollAt > 9000) st.stopHandled = true
       }
 
+      if (st.tour) {
+        const T = st.tour
+        T.t += dt
+        if (st.mode === 'drag' || st.mode === 'sit' || st.mode === 'sitDizzy' || st.mode === 'ask') st.tour = null
+        else if (T.phase === 'scroll' && T.t > 1.7 && st.mode !== 'act') {
+          const p = tourSpot(T.steps[T.i])
+          if (p) {
+            startPerch(p)
+            st.perchStay = 1e9
+            T.phase = 'sit'
+            T.t = 0
+          } else if (T.t > 4) tourNext()
+        } else if (T.phase === 'sit') {
+          if (st.mode === 'perch') {
+            T.sat = true
+            if (!T.spoke && st.t > 0.4) {
+              T.spoke = true
+              st.said = ''
+              const line = messages.tour?.[T.steps[T.i]]
+              if (line) say(line)
+            }
+            if (!st.hovered && st.t > 5.4) tourNext()
+          } else if (T.sat || T.t > 9) st.tour = null // the visitor moved the page away: stop
+        }
+      }
+
       if (st.mode === 'hidden') {
         st.out = damp(st.out, 0, 10, dt)
         st.x = lerp(hiddenX, peekX, st.out)
         lean = st.out
         const sec = st.pendingSection
-        if (st.afterHide === 'stand' && st.t > st.wait) {
+        if (st.tour) {
+          // the tour decides where to go next
+        } else if (st.afterHide === 'stand' && st.t > st.wait) {
           stepOut(false)
           st.y = midY()
           st.x = hiddenX
@@ -837,14 +917,14 @@ export default function Buddy({ who = 'mari', messages }) {
           st.y = spot.y - H + (PERCH_ELEV - SEAT_DROP) * ppu
           target = perchPose(REDUCED ? 0 : st.t)
           wantYaw = 0.12 * Math.sin(st.t * 0.6)
-          if (st.t > 1.2 && st.t < 1.3 && !st.said) {
+          if (!st.tour && st.t > 1.2 && st.t < 1.3 && !st.said) {
             if (st.perchStay > 16 && messages.shoulder) say(pick(messages.shoulder))
             else {
               const m = messages.sections?.[st.section]
               if (m && Math.random() < 0.7) say(m.say)
             }
           }
-          if (st.t > 4.5 && st.said) say('')
+          if (!st.tour && st.t > 4.5 && st.said && !(st.t < st.byeUntil)) say('')
           if (!st.hovered && st.t > (st.perchStay || 16)) leavePerch()
         }
       } else if (st.mode === 'dizzy') {
@@ -1027,6 +1107,8 @@ export default function Buddy({ who = 'mari', messages }) {
                 st.mode = 'perch'
                 st.t = 0
                 st.said = ''
+                // the bubble opens towards the middle of the screen, so it is never cut off at an edge
+                st.side = st.x + W / 2 < vw / 2 ? 'left' : 'right'
               }
             }
           }
@@ -1161,6 +1243,7 @@ export default function Buddy({ who = 'mari', messages }) {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('buddy-scroll', onScroll)
       window.removeEventListener('buddy-nav', onNav)
+      window.removeEventListener('buddy-tour', onTour)
     }
   }, [messages, who])
 

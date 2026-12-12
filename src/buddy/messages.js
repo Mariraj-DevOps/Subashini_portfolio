@@ -25,6 +25,13 @@ export const mariMessages = {
   laugh: ['Hahaha! 😆', 'Hehe, that tickles! 🤭'],
   shoulder: ['Comfy up here! 😊', 'Best seat in the house! 😄', 'I will sit right here 💜'],
   back: ["I'm back! 😄", 'Hi again! 👋'],
+  tour: {
+    about: 'This is me: Mariraj, Co-Founder & COO of Candrix 😊',
+    skills: 'The tools and tech I work with every day 🛠️',
+    projects: 'Our work. Tap a project to read its story ✨',
+    contact: 'Like what you saw? Say hello right here 💌',
+    end: "That's the tour! Drag me around any time 👋",
+  },
   ask: 'Want to visit our company? 🏢',
   yes: 'Yay! See you there 🎉',
 }
@@ -53,6 +60,13 @@ export const candyMessages = {
   laugh: ['Hahaha! 😆', 'Hehe, that tickles! 🤭'],
   shoulder: ['Comfy up here! 😊', 'Best seat in the house! 😄', 'I will sit right here 💕'],
   back: ["I'm back! 😄", 'Hi again! 👋'],
+  tour: {
+    about: 'Meet Subashini, Founder & CEO of Candrix 😊',
+    skills: 'Everything she works with, all in one place ✨',
+    projects: 'Her work. Tap a project to read its story 🎨',
+    contact: 'Want to work with her? Send a message here 💌',
+    end: "That's the tour! Drag me around any time 👋",
+  },
   ask: 'Want to visit our company? 🏢',
   yes: 'Yay! See you there 🎉',
 }
