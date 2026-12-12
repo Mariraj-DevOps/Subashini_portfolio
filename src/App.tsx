@@ -30,6 +30,7 @@ const Buddy = lazy(() => import('./buddy/Buddy'));
 
 function App() {
   const [showSplash, setShowSplash] = useState(true);
+  const [splashLayer, setSplashLayer] = useState(true);
   const [contentVisible, setContentVisible] = useState(false);
   const [currentSection, setCurrentSection] = useState('hero');
   const isProgrammaticScrollRef = useRef(false);
@@ -117,8 +118,8 @@ function App() {
     <div className="relative min-h-screen bg-black overflow-x-hidden">
       <ThreeBackground currentSection={currentSection} />
 
-      {showSplash && (
-        <SplashScreen onComplete={() => setShowSplash(false)} />
+      {splashLayer && (
+        <SplashScreen onReveal={() => setShowSplash(false)} onComplete={() => setSplashLayer(false)} />
       )}
 
       {!showSplash && (

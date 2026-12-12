@@ -2,250 +2,259 @@ import React, { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 
 interface SplashScreenProps {
+  /** the doors are about to open: mount the page behind them */
+  onReveal: () => void;
+  /** the doors are fully open: remove this layer */
   onComplete: () => void;
 }
 
 const NAME = 'Subashini';
-
-// Self-hosted copy of Dancing Script (declared + preloaded in index.html), with the
-// Google-hosted family and a generic cursive as fallbacks.
 const NAME_FONT = "'Dancing Script Local', 'Dancing Script', cursive";
-
-// Longest we wait for the font before showing the name anyway (never hangs).
 const FONT_TIMEOUT_MS = 1200;
 
-// Same soft pink -> lavender -> aqua tones the name always used (Tailwind
-// pink-200 / purple-200 / cyan-200), spread across the letters.
-const STOPS: [number, number, number][] = [
-  [251, 207, 232],
-  [233, 213, 255],
-  [165, 243, 252],
-];
-const letterColor = (i: number, total: number) => {
-  const t = total <= 1 ? 0 : i / (total - 1);
-  const seg = t < 0.5 ? 0 : 1;
-  const local = seg === 0 ? t / 0.5 : (t - 0.5) / 0.5;
-  const a = STOPS[seg];
-  const b = STOPS[seg + 1];
-  const c = a.map((v, k) => Math.round(v + (b[k] - v) * local));
-  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
-};
+// the coin's thickness: stacked discs between the two faces
+const EDGE = 14;
+const THICK = 14; // px
 
-const waitForNameFont = (): Promise<void> => {
+const waitForFonts = (): Promise<void> => {
   const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
   if (!fonts || typeof fonts.load !== 'function') return Promise.resolve();
-  const load = fonts
-    .load(`700 64px 'Dancing Script Local'`, NAME)
-    .then(() => undefined)
-    .catch(() => undefined);
+  const load = Promise.all([
+    fonts.load(`700 64px 'Dancing Script Local'`, NAME),
+    fonts.load(`italic 500 64px 'Cormorant Garamond'`, 'S'),
+  ]).then(() => undefined).catch(() => undefined);
   const timeout = new Promise<void>((resolve) => setTimeout(resolve, FONT_TIMEOUT_MS));
   return Promise.race([load, timeout]);
 };
 
-// how many stacked copies make each letter's 3D thickness, and how far apart they sit
-const DEPTH = 16;
-const DEPTH_STEP = 1.5; // px
-// back layers fade from a soft orchid to a deep plum, so the sides read as solid
-const depthColor = (k: number) => {
-  const t = k / (DEPTH - 1);
-  const a = [190, 120, 200], b = [58, 16, 82];
-  const c = a.map((v, i) => Math.round(v + (b[i] - v) * t));
-  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
-};
+const velvet = (side: 'left' | 'right'): React.CSSProperties => ({
+  background: `radial-gradient(130% 95% at ${side === 'left' ? '100%' : '0%'} 50%, #2b1942 0%, #170e27 45%, #0c0717 100%)`,
+  transformOrigin: side === 'left' ? 'left center' : 'right center',
+  backfaceVisibility: 'hidden',
+  willChange: 'transform',
+});
 
-const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
-  const splashRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
+const SplashScreen: React.FC<SplashScreenProps> = ({ onReveal, onComplete }) => {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const leftRef = useRef<HTMLDivElement>(null);
+  const rightRef = useRef<HTMLDivElement>(null);
+  const seamRef = useRef<HTMLDivElement>(null);
+  const coinRef = useRef<HTMLDivElement>(null);
+  const coinWrapRef = useRef<HTMLDivElement>(null);
+  const sheenRef = useRef<HTMLDivElement>(null);
+  const frontRef = useRef<HTMLDivElement>(null);
+  const backRef = useRef<HTMLDivElement>(null);
   const glowRef = useRef<HTMLDivElement>(null);
-  const ringRef = useRef<HTMLDivElement>(null);
-  const ring2Ref = useRef<HTMLDivElement>(null);
+  const tagRef = useRef<HTMLParagraphElement>(null);
+  const barWrapRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const letterRefs = useRef<HTMLSpanElement[]>([]);
 
-  // Keep the latest callback without restarting the animation when the parent re-renders.
-  const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+  const revealRef = useRef(onReveal);
+  revealRef.current = onReveal;
+  const completeRef = useRef(onComplete);
+  completeRef.current = onComplete;
 
   useEffect(() => {
-    document.body.style.backgroundColor = '#0f0e17';
+    document.body.style.backgroundColor = '#0c0717';
     document.body.style.overflow = 'hidden';
-
-    let tl: gsap.core.Timeline | null = null;
-    let spin: gsap.core.Tween | null = null;
     let cancelled = false;
+    let tl: gsap.core.Timeline | null = null;
+    let float: gsap.core.Tween | null = null;
     const letters = letterRefs.current.filter(Boolean);
-    const reduceMotion =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-    const finish = () => {
+    const reveal = () => revealRef.current();
+    const done = () => {
       document.body.style.overflow = 'auto';
-      onCompleteRef.current();
+      completeRef.current();
     };
 
-    gsap.set(splashRef.current, { opacity: 1 });
-    gsap.set(stageRef.current, { rotationX: 22, rotationY: -34, z: -120 });
-    gsap.set(letters, {
-      opacity: 0,
-      z: -1400,
-      rotationY: (i) => 110 - i * 6,
-      rotationX: -60,
-      yPercent: -30,
-    });
-    gsap.set(glowRef.current, { opacity: 0, scale: 0.5 });
-    gsap.set([ringRef.current, ring2Ref.current], { opacity: 0, scale: 0.2 });
+    // the fade sits on a wrapper: opacity on the coin itself would flatten its 3D
+    gsap.set(coinRef.current, { z: -900, rotationY: -540, rotationX: 18 });
+    gsap.set(coinWrapRef.current, { opacity: 0 });
+    gsap.set(letters, { opacity: 0, rotationX: -95, y: 26, transformOrigin: '50% 100%' });
+    gsap.set(tagRef.current, { opacity: 0, letterSpacing: '0.6em' });
+    gsap.set(barRef.current, { scaleX: 0, transformOrigin: 'left center' });
+    gsap.set(glowRef.current, { opacity: 0, scale: 0.6 });
+    gsap.set(seamRef.current, { opacity: 0, scaleY: 0.4 });
+    gsap.set(sheenRef.current, { xPercent: -160 });
 
-    waitForNameFont().then(() => {
+    // show whichever face points at you (backface-visibility alone is not reliable on every browser)
+    const faces = () => {
+      const a = ((((gsap.getProperty(coinRef.current, 'rotationY') as number) % 360) + 360) % 360);
+      const front = a < 90 || a > 270;
+      if (frontRef.current) frontRef.current.style.visibility = front ? 'visible' : 'hidden';
+      if (backRef.current) backRef.current.style.visibility = front ? 'hidden' : 'visible';
+    };
+    gsap.ticker.add(faces);
+
+    waitForFonts().then(() => {
       if (cancelled) return;
+      tl = gsap.timeline();
 
-      tl = gsap.timeline({ onComplete: finish });
-
-      if (reduceMotion) {
-        gsap.set(stageRef.current, { rotationX: 0, rotationY: 0, z: 0 });
-        tl.to(letters, { opacity: 1, z: 0, rotationY: 0, rotationX: 0, yPercent: 0, duration: 0.4 })
-          .to(glowRef.current, { opacity: 1, scale: 1, duration: 0.4 }, 0)
-          .to({}, { duration: 0.8 })
-          .to(splashRef.current, { opacity: 0, duration: 0.4 });
+      if (reduced) {
+        tl.set([coinRef.current, ...letters, tagRef.current], { opacity: 1, z: 0, rotationY: 0, rotationX: 0, y: 0 })
+          .set(coinWrapRef.current, { opacity: 1 })
+          .set(barRef.current, { scaleX: 1 })
+          .to({}, { duration: 0.9 })
+          .call(reveal)
+          .to(rootRef.current, { opacity: 0, duration: 0.5 })
+          .call(done);
         return;
       }
 
-      // the rings keep turning the whole time
-      spin = gsap.to([ringRef.current, ring2Ref.current], {
-        rotationZ: (i) => (i ? -360 : 360),
-        duration: (i) => (i ? 5 : 3.6),
-        ease: 'none',
-        repeat: -1,
-      });
-
       tl
-        .to(glowRef.current, { opacity: 1, scale: 1, duration: 1.2, ease: 'power2.out' }, 0)
-        // letters fly in from deep space, spinning into place one after another
-        .to(letters, {
-          opacity: 1,
-          z: 0,
-          rotationY: 0,
-          rotationX: 0,
-          yPercent: 0,
-          duration: 1.05,
-          ease: 'expo.out',
-          stagger: 0.07,
-        }, 0.05)
-        // the camera swings round the name so its depth shows
-        .to(stageRef.current, { rotationX: -14, rotationY: 30, z: 0, duration: 2.1, ease: 'sine.inOut' }, 0.1)
-        .to([ringRef.current, ring2Ref.current], { opacity: 1, scale: 1, duration: 1.1, ease: 'back.out(1.4)', stagger: 0.12 }, 0.35)
-        
-        .to(stageRef.current, { rotationX: 8, rotationY: -6, duration: 0.6, ease: 'power2.inOut' }, '>-0.15')
-        // exit: the name rushes towards you and bursts apart as the site opens
-        .addLabel('exit', '>+0.05')
-        .to(letters, {
-          z: 900,
-          x: (i) => (i - (letters.length - 1) / 2) * 60,
-          rotationY: (i) => (i - (letters.length - 1) / 2) * 14,
-          opacity: 0,
-          duration: 0.6,
-          ease: 'power3.in',
-          stagger: { each: 0.02, from: 'center' },
-        }, 'exit')
-        .to([ringRef.current, ring2Ref.current], { scale: 2.4, opacity: 0, duration: 0.55, ease: 'power2.in' }, 'exit')
-        .to(glowRef.current, { scale: 2.2, opacity: 0, duration: 0.6, ease: 'power2.in' }, 'exit')
-        .to(splashRef.current, { opacity: 0, duration: 0.45, ease: 'power2.inOut' }, 'exit+=0.3');
+        // the coin comes in from far away, spinning, and settles facing you
+        .to(glowRef.current, { opacity: 1, scale: 1, duration: 1.4, ease: 'power2.out' }, 0)
+        .to(coinWrapRef.current, { opacity: 1, duration: 0.35 }, 0.05)
+        .to(coinRef.current, { z: 0, rotationY: 0, rotationX: 0, duration: 1.7, ease: 'power3.out' }, 0.05)
+        // the progress line fills under everything
+        .to(barRef.current, { scaleX: 1, duration: 2.5, ease: 'power1.inOut' }, 0.2)
+        // her name flips up letter by letter, like cards standing up
+        .to(letters, { opacity: 1, rotationX: 0, y: 0, duration: 0.8, ease: 'back.out(1.6)', stagger: 0.06 }, 0.95)
+        .to(tagRef.current, { opacity: 1, letterSpacing: '0.32em', duration: 1, ease: 'power2.out' }, 1.5)
+        // a sweep of light across the gold
+        .to(sheenRef.current, { xPercent: 160, duration: 0.9, ease: 'power2.inOut' }, 1.9)
+        .call(() => {
+          float = gsap.to(coinRef.current, { rotationY: 14, rotationX: -6, duration: 1.2, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+        }, [], 1.8)
+        // the seam between the doors lights up
+        .to(seamRef.current, { opacity: 1, scaleY: 1, duration: 0.5, ease: 'power2.out' }, 2.6)
+        // everything steps back into the dark
+        .call(() => { float?.kill(); }, [], 2.85)
+        .to(coinRef.current, { rotationY: 180, z: -260, duration: 0.6, ease: 'power2.in' }, 2.85)
+        .to(coinWrapRef.current, { opacity: 0, duration: 0.45, ease: 'power2.in' }, 3.0)
+        .to([...letters, tagRef.current, barWrapRef.current], { opacity: 0, y: -10, duration: 0.45, ease: 'power2.in', stagger: 0.01 }, 2.9)
+        .to(glowRef.current, { opacity: 0, duration: 0.5 }, 2.9)
+        // mount the page behind the doors, then swing them open
+        .call(reveal, [], 3.15)
+        .to(seamRef.current, { opacity: 0, duration: 0.3 }, 3.35)
+        .to(leftRef.current, { rotationY: 108, duration: 1.15, ease: 'power3.inOut' }, 3.35)
+        .to(rightRef.current, { rotationY: -108, duration: 1.15, ease: 'power3.inOut' }, 3.35)
+        .set(rootRef.current, { pointerEvents: 'none' }, 3.6)
+        .to(rootRef.current, { opacity: 0, duration: 0.3 }, 4.25)
+        .call(done, [], 4.55);
     });
 
     return () => {
       cancelled = true;
+      gsap.ticker.remove(faces);
       tl?.kill();
-      spin?.kill();
+      float?.kill();
     };
   }, []);
 
-  const ringStyle = (size: string, tilt: number, colorA: string, colorB: string): React.CSSProperties => ({
+  const face = (back = false): React.CSSProperties => ({
     position: 'absolute',
-    left: '50%',
-    top: '50%',
-    width: size,
-    height: size,
-    marginLeft: `calc(${size} / -2)`,
-    marginTop: `calc(${size} / -2)`,
+    inset: 0,
     borderRadius: '9999px',
-    border: '2px solid transparent',
-    borderTopColor: colorA,
-    borderRightColor: colorB,
-    boxShadow: `0 0 18px ${colorA}`,
-    transform: `rotateX(${tilt}deg)`,
-    opacity: 0,
-    willChange: 'transform, opacity',
+    transform: back ? `rotateY(180deg) translateZ(${THICK / 2}px)` : `translateZ(${THICK / 2}px)`,
+    overflow: 'hidden',
   });
 
   return (
     <div
-      ref={splashRef}
-      className="fixed inset-0 z-[100] bg-gradient-to-br from-purple-900 via-black to-pink-900 flex items-center justify-center overflow-hidden"
-      style={{ perspective: '1100px' }}
+      ref={rootRef}
+      className="fixed inset-0 z-[100] overflow-hidden"
+      style={{ perspective: '1400px' }}
       role="status"
-      aria-label={NAME}
+      aria-label={`${NAME}, loading`}
     >
-      {/* soft glow behind the name */}
+      {/* the two velvet doors */}
+      <div ref={leftRef} className="absolute left-0 top-0 h-full w-1/2" style={velvet('left')}>
+        <div className="absolute right-0 top-0 h-full w-px bg-[#cba97c]/20" />
+      </div>
+      <div ref={rightRef} className="absolute right-0 top-0 h-full w-1/2" style={velvet('right')}>
+        <div className="absolute left-0 top-0 h-full w-px bg-[#cba97c]/20" />
+      </div>
+      <div
+        ref={seamRef}
+        aria-hidden="true"
+        className="absolute left-1/2 top-0 h-full w-[2px] -translate-x-1/2"
+        style={{ background: 'linear-gradient(180deg, transparent, #e2c9a2 30%, #fff3dc 50%, #e2c9a2 70%, transparent)', boxShadow: '0 0 24px 4px rgba(226, 201, 162, 0.45)' }}
+      />
+
+      {/* soft light behind the coin */}
       <div
         ref={glowRef}
         aria-hidden="true"
-        className="absolute pointer-events-none"
-        style={{
-          width: 'min(90vw, 640px)',
-          height: 'min(46vw, 320px)',
-          borderRadius: '9999px',
-          background:
-            'radial-gradient(ellipse at center, rgba(233, 213, 255, 0.24) 0%, rgba(244, 114, 182, 0.12) 40%, rgba(0, 0, 0, 0) 70%)',
-          opacity: 0,
-          willChange: 'transform, opacity',
-        }}
+        className="pointer-events-none absolute left-1/2 top-1/2"
+        style={{ width: 'min(90vw, 620px)', height: 'min(90vw, 620px)', marginLeft: 'calc(min(90vw, 620px) / -2)', marginTop: 'calc(min(90vw, 620px) / -2)', borderRadius: '9999px', background: 'radial-gradient(circle, rgba(226, 201, 162, 0.18) 0%, rgba(244, 166, 198, 0.08) 35%, transparent 68%)' }}
       />
 
-      <div ref={stageRef} className="relative" style={{ transformStyle: 'preserve-3d', willChange: 'transform' }}>
-        {/* two thin rings orbiting the name, tilted in 3D */}
-        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, transformStyle: 'preserve-3d', transform: 'rotateX(72deg)' }}>
-          <div ref={ringRef} style={ringStyle('min(78vw, 560px)', 0, 'rgba(251, 207, 232, 0.9)', 'rgba(233, 213, 255, 0.35)')} />
+      <div className="absolute inset-0 flex flex-col items-center justify-center" style={{ transformStyle: 'preserve-3d' }}>
+        {/* the coin */}
+        <div ref={coinWrapRef} style={{ perspective: '900px' }}>
+        <div
+          ref={coinRef}
+          aria-hidden="true"
+          className="relative h-28 w-28 sm:h-36 sm:w-36"
+          style={{ transformStyle: 'preserve-3d', willChange: 'transform, opacity' }}
+        >
+          {/* its edge: stacked discs, darker toward the middle */}
+          {Array.from({ length: EDGE }, (_, k) => {
+            const t = k / (EDGE - 1);
+            const shade = 0.55 + 0.45 * Math.abs(t - 0.5) * 2;
+            return (
+              <div
+                key={k}
+                className="absolute inset-0 rounded-full"
+                style={{
+                  background: `rgb(${Math.round(150 * shade)}, ${Math.round(112 * shade)}, ${Math.round(62 * shade)})`,
+                  transform: `translateZ(${-THICK / 2 + 0.6 + t * (THICK - 1.2)}px)`,
+                }}
+              />
+            );
+          })}
+          {/* front: an engraved S */}
+          <div ref={frontRef} style={{ ...face(), background: 'radial-gradient(circle at 34% 28%, #f6e7cb 0%, #d9bb8c 32%, #b8925f 62%, #7e5d33 100%)', boxShadow: 'inset 0 0 0 3px rgba(255, 238, 205, 0.35), inset 0 0 18px rgba(80, 52, 20, 0.55)' }}>
+            <div className="absolute inset-[9%] rounded-full" style={{ border: '1px solid rgba(92, 62, 26, 0.55)', boxShadow: '0 1px 0 rgba(255, 240, 210, 0.45)' }} />
+            <span
+              className="absolute inset-0 flex items-center justify-center text-[4.2rem] sm:text-[5.4rem] leading-none"
+              style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontStyle: 'italic', fontWeight: 500, color: '#5b3f1b', textShadow: '0 1px 0 rgba(255, 240, 210, 0.6), 0 -1px 0 rgba(60, 38, 10, 0.4)', paddingBottom: '0.08em' }}
+            >
+              S
+            </span>
+            <div ref={sheenRef} className="absolute inset-0" style={{ background: 'linear-gradient(105deg, transparent 30%, rgba(255, 252, 240, 0.75) 50%, transparent 70%)' }} />
+          </div>
+          {/* back: the Candrix mark */}
+          <div ref={backRef} style={{ ...face(true), background: 'radial-gradient(circle at 60% 30%, #2b1942 0%, #120a1e 100%)', boxShadow: 'inset 0 0 0 3px #b8925f' }}>
+            <img src="/brand/candrix-icon-reversed.svg" alt="" className="absolute left-1/2 top-1/2 w-[58%] -translate-x-1/2 -translate-y-1/2" />
+          </div>
         </div>
-        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, transformStyle: 'preserve-3d', transform: 'rotateX(64deg) rotateY(18deg)' }}>
-          <div ref={ring2Ref} style={ringStyle('min(66vw, 470px)', 0, 'rgba(165, 243, 252, 0.8)', 'rgba(233, 213, 255, 0.25)')} />
         </div>
 
+        {/* her name, each letter standing up in turn */}
         <div
           aria-hidden="true"
-          className="relative text-7xl sm:text-8xl md:text-9xl font-bold whitespace-nowrap leading-tight"
-          style={{ fontFamily: NAME_FONT, transformStyle: 'preserve-3d' }}
+          className="mt-8 text-6xl sm:text-7xl md:text-8xl font-bold whitespace-nowrap leading-tight"
+          style={{ fontFamily: NAME_FONT, perspective: '600px' }}
         >
           {NAME.split('').map((ch, i) => (
             <span
               key={i}
-              ref={(el) => {
-                if (el) letterRefs.current[i] = el;
+              ref={(el) => { if (el) letterRefs.current[i] = el; }}
+              className="inline-block"
+              style={{
+                background: 'linear-gradient(180deg, #fbe3ee 0%, #f4a6c6 45%, #e2c9a2 100%)',
+                WebkitBackgroundClip: 'text',
+                backgroundClip: 'text',
+                color: 'transparent',
+                filter: 'drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55))',
+                willChange: 'transform, opacity',
               }}
-              className="relative inline-block"
-              style={{ transformStyle: 'preserve-3d', opacity: 0, willChange: 'transform, opacity' }}
             >
-              {/* the letter's thickness: stacked copies going back into the screen */}
-              {Array.from({ length: DEPTH }, (_, k) => (
-                <span
-                  key={k}
-                  className="absolute left-0 top-0"
-                  style={{ color: depthColor(k), transform: `translateZ(${-(k + 1) * DEPTH_STEP}px)` }}
-                >
-                  {ch}
-                </span>
-              ))}
-              {/* the face */}
-              <span
-                className="relative"
-                style={{
-                  display: 'inline-block',
-                  color: letterColor(i, NAME.length),
-                  textShadow: '0 0 18px rgba(255, 182, 220, 0.45)',
-                  transform: 'translateZ(0.5px)',
-                }}
-              >
-                {ch}
-              </span>
+              {ch}
             </span>
           ))}
+        </div>
+
+        <p ref={tagRef} className="mt-3 text-[11px] uppercase text-[#d8c3a2]">Founder &amp; CEO · Candrix</p>
+
+        {/* progress */}
+        <div ref={barWrapRef} className="mt-8 h-px w-44 overflow-hidden bg-white/10">
+          <div ref={barRef} className="h-full w-full" style={{ background: 'linear-gradient(90deg, #b8925f, #e2c9a2, #f4a6c6)' }} />
         </div>
       </div>
     </div>
