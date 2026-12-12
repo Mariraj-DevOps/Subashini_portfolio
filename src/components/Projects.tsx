@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { gsap } from 'gsap';
 import { useBlurReveal } from '../hooks/useBlurReveal';
-import { ExternalLink, Github, Eye, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ExternalLink, Github, Images, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import zoomxImg from '../assets/img/zoomx.png';
 import taskflow1 from '../assets/project/taskflow1.jpeg';
@@ -49,160 +48,11 @@ interface Project {
 
 const ZOOMX_INDEX = 2;
 
-const ProjectCarousel: React.FC<{ projects: Project[]; onProjectClick: (index: number) => void }> = ({
-  projects,
-  onProjectClick,
-}) => {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const currentProject = projects[currentIndex];
-
-  const nextProject = () => {
-    setCurrentIndex((prev) => (prev + 1) % projects.length);
-  };
-
-  const prevProject = () => {
-    setCurrentIndex((prev) => (prev - 1 + projects.length) % projects.length);
-  };
-
-  const handleCardClick = () => {
-    onProjectClick(currentIndex);
-  };
-
-  return (
-    <div className="relative w-full max-w-md mx-auto">
-      <div
-        className="group bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl overflow-hidden cursor-pointer hover:bg-white/10 transition-all duration-300"
-        onClick={handleCardClick}
-      >
-        <div className="relative h-48 overflow-hidden">
-          <img
-            src={currentProject.image}
-            alt={currentProject.title}
-            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-          />
-          <div className="absolute top-4 right-4 bg-black/50 backdrop-blur-md px-3 py-1 rounded-full">
-            <span className="text-white text-xs">{currentProject.year}</span>
-          </div>
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center">
-            <Eye className="text-white w-8 h-8" />
-          </div>
-        </div>
-
-        <div className="p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xl font-semibold text-white group-hover:text-pink-300 transition-colors font-serif">
-              {currentProject.title}
-            </h3>
-            <span className="px-2 py-1 bg-pink-500/20 text-pink-400 rounded text-xs">
-              {currentProject.category}
-            </span>
-          </div>
-
-          <p className="text-gray-400 text-sm leading-relaxed line-clamp-3">
-            {currentProject.description}
-          </p>
-
-          <div className="flex flex-wrap gap-1">
-            {currentProject.technologies.slice(0, 3).map((tech, techIndex) => (
-              <span
-                key={techIndex}
-                className="px-2 py-1 bg-white/5 border border-white/10 rounded text-xs text-gray-400"
-              >
-                {tech}
-              </span>
-            ))}
-          </div>
-
-          <div className="flex gap-3 pt-2">
-            {currentProject.githubLink && (
-              <a
-                href={currentProject.githubLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-all duration-200 text-white text-sm flex-1 justify-center border border-white/20"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <Github size={16} />
-                <span>Code</span>
-              </a>
-            )}
-            {currentProject.liveLink && (
-              <a
-                href={currentProject.liveLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 px-4 py-2 bg-pink-500 hover:bg-pink-600 rounded-lg transition-all duration-200 text-white text-sm flex-1 justify-center border border-pink-400"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <ExternalLink size={16} />
-                <span>Live Demo</span>
-              </a>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex justify-between items-center mt-6">
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            prevProject();
-          }}
-          className="bg-white/10 hover:bg-white/20 text-white p-3 rounded-full transition-all duration-200 backdrop-blur-sm border border-white/20"
-          aria-label="Previous project"
-          type="button"
-        >
-          <ChevronLeft size={20} />
-        </button>
-
-        <div className="flex gap-2">
-          {projects.map((_, index) => (
-            <button
-              key={index}
-              onClick={(e) => {
-                e.stopPropagation();
-                setCurrentIndex(index);
-              }}
-              className={`w-2 h-2 rounded-full transition-all duration-200 ${
-                index === currentIndex ? 'bg-pink-400 scale-125' : 'bg-white/30 hover:bg-white/50'
-              }`}
-              aria-label={`Go to project ${index + 1}`}
-              type="button"
-            />
-          ))}
-        </div>
-
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            nextProject();
-          }}
-          className="bg-white/10 hover:bg-white/20 text-white p-3 rounded-full transition-all duration-200 backdrop-blur-sm border border-white/20"
-          aria-label="Next project"
-          type="button"
-        >
-          <ChevronRight size={20} />
-        </button>
-      </div>
-    </div>
-  );
-};
-
-const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
+const Projects: React.FC<{ currentSection: string }> = () => {
   const projectsRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const [selectedProject, setSelectedProject] = useState<number | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
-  const previousSection = useRef<string>('skills');
-  const animationRef = useRef<gsap.core.Timeline | null>(null);
-
-  useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth <= 768);
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
 
 
 
@@ -211,37 +61,37 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
 
   const projects: Project[] = [
     {
-      title: 'Task-flow Mobile App',
+      title: 'Taskflow',
       description:
-        'Developed a Mobile-App based Distributed Task Queue System (Taskflow) with (Pgboss) queue processing. With RBAC based Workspace and project creation with messaging features',
+        'A mobile app for teams to plan and track work. Tasks run through a distributed queue (pg-boss); workspaces and projects have role-based access, and members can message each other.',
       image: taskflow1,
       images: [taskflow1, taskflow2],
       year: '2026',
-      category: 'Mobile Application',
-      technologies: ['React Native', 'Nodejs', 'Supabase', 'Expogo'],
+      category: 'Mobile app',
+      technologies: ['React Native', 'Node.js', 'Supabase', 'Expo Go'],
       githubLink: 'https://github.com/Gnana-Subashini/Taskflow_MobileApp.git',
     },
     {
-      title: 'ERP Based Attendance System',
+      title: 'ERP Attendance System',
       description:
-        "Developed a ERP system to manage student records and staff information with ERP based Attendance System with React.js , Node.js and PostgreSQL and REST API's. With RBAC login & Mail services.",
+        'An ERP system that keeps student records, staff details and daily attendance in one place, with role-based logins and email notifications, built on a REST API.',
       image: erp1,
       images: [erp1, erp2, erp3, erp4, erp5, erp6, erp7, erp8, erp9, erp10, erp11, erp12],
       year: '2026',
-      category: 'Web Application',
+      category: 'Web app',
       technologies: ['React.js', 'TypeScript', 'PostgreSQL', 'Node.js', 'JWT', 'Express.js', 'bcrypt'],
       githubLink: 'https://github.com/Gnana-Subashini/ERP_Attendance.git',
     },
     
     {
-      title: 'AI/ML Image Sketch generator ',
+      title: 'AI Image Sketch Generator',
       description:
-        'AI/ML based Image Sketch generator with different styles like anime, cartoon, oil painting,etc using gemini API key.',
+        'Upload a photo and turn it into a sketch in the style you pick: anime, cartoon, oil painting and more. Uses the Gemini API with OpenCV and Pillow.',
       image: aiml1,
       images: [aiml1, aiml2, aiml3],
       year: '2025',
-      category: 'Website',
-      technologies: ['Html', 'python flask', 'pillow', 'opencv'],
+      category: 'AI web app',
+      technologies: ['Python', 'Flask', 'OpenCV', 'Pillow', 'HTML'],
       githubLink: 'https://github.com/Gnana-Subashini/AI-ML-project.git',
     },
   ];
@@ -329,7 +179,7 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         data-lenis-prevent
-        className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md hide-scrollbar-mobile"
+        className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-night/85 backdrop-blur-md hide-scrollbar-mobile"
         onClick={handleBackdropClick}
         style={{ cursor: 'pointer', touchAction: 'none' }}
       >
@@ -338,11 +188,11 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.9, opacity: 0, y: 20 }}
           transition={{ type: 'spring', duration: 0.5 }}
-          className="bg-black/90 border border-white/20 rounded-2xl max-w-6xl w-full max-h-[95vh] overflow-hidden flex flex-col"
+          className="bg-plum border border-white/10 rounded-2xl max-w-6xl w-full max-h-[95vh] overflow-hidden flex flex-col"
           onClick={(e) => e.stopPropagation()}
           style={{ cursor: 'default', touchAction: 'auto' }}
         >
-          <div className="flex justify-between items-center p-4 sm:p-6 border-b border-white/10 shrink-0 sticky top-0 z-30 bg-black/95 backdrop-blur-sm">
+          <div className="flex justify-between items-center p-4 sm:p-6 border-b border-white/10 shrink-0 sticky top-0 z-30 bg-plum/95 backdrop-blur-sm">
             <h3 className="text-xl sm:text-2xl font-bold text-white pr-4 line-clamp-2 font-serif">
               {project.title}
             </h3>
@@ -431,7 +281,7 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
                       }}
                       className={`min-w-[8px] h-2 rounded-full transition-all duration-200 touch-manipulation ${
                         index === currentIndex
-                          ? 'bg-pink-400 w-6'
+                          ? 'bg-blush w-6'
                           : 'bg-white/30 hover:bg-white/50 w-2'
                       }`}
                       aria-label={`Go to image ${index + 1}`}
@@ -448,7 +298,7 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
                   <span className="px-3 py-1 bg-white/10 text-white rounded-full text-sm">
                     {project.year}
                   </span>
-                  <span className="px-3 py-1 bg-pink-500/20 text-pink-400 rounded-full text-sm">
+                  <span className="px-3 py-1 bg-blush/15 text-blush rounded-full text-sm">
                     {project.category}
                   </span>
                 </div>
@@ -458,7 +308,7 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
                 </p>
 
                 <div>
-                  <h4 className="text-white font-semibold mb-3">Technologies Used</h4>
+                  <h4 className="text-mist font-semibold mb-3">Built with</h4>
                   <div className="flex flex-wrap gap-2">
                     {project.technologies.map((tech, index) => (
                       <span
@@ -481,7 +331,7 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
                       onClick={(e) => e.stopPropagation()}
                     >
                       <Github size={20} />
-                      <span>View Code</span>
+                      <span>Code on GitHub</span>
                     </a>
                   )}
                   {project.liveLink && (
@@ -489,11 +339,11 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
                       href={project.liveLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-2 px-6 py-3 bg-pink-500 hover:bg-pink-600 active:bg-pink-700 rounded-lg transition-all duration-200 text-white flex-1 justify-center border border-pink-400 hover:border-pink-300"
+                      className="flex items-center gap-2 px-6 py-3 bg-blush hover:bg-[#f7bdd5] rounded-lg transition-colors duration-200 text-night font-medium flex-1 justify-center"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <ExternalLink size={20} />
-                      <span>Live Demo</span>
+                      <span>Open the app</span>
                     </a>
                   )}
                 </div>
@@ -506,113 +356,94 @@ const Projects: React.FC<{ currentSection: string }> = ({ currentSection }) => {
   };
 
   return (
-    <div
-      ref={projectsRef}
-      id="projects"
-      className="md:min-h-screen py-20 snap-start"
-      style={{ transformStyle: 'preserve-3d' }}
-    >
-      <div className="container mx-auto px-4 sm:px-6">
-        <div
-          ref={titleRef}
-          data-animate
-          className="text-center mb-16"
-          style={{ transform: 'translateZ(60px)' }}
-        >
-          <h2
-            className="text-4xl sm:text-5xl font-serif text-white mb-4"
-            style={{ fontFamily: 'Georgia, serif' }}
-          >
-            My Projects
-          </h2>
-          <div
-            className="h-1 w-24 bg-gradient-to-r from-pink-400 to-purple-400 mx-auto mb-6 rounded-full"
-            style={{ transform: 'translateZ(40px)' }}
-          />
-          <p
-            className="text-gray-400 text-lg max-w-2xl mx-auto px-4"
-            style={{ transform: 'translateZ(20px)' }}
-          >
-            A collection of my creative work and solutions
+    <div ref={projectsRef} id="projects" className="md:min-h-screen py-24 md:py-28">
+      <div className="max-w-6xl mx-auto px-6 sm:px-8">
+        <div ref={titleRef} className="max-w-xl mb-16 md:mb-24">
+          <h2 className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]">Projects</h2>
+          <p className="mt-5 text-haze text-base md:text-lg leading-relaxed">
+            Apps I have designed and built, from a team task manager to an AI sketch maker.
           </p>
         </div>
 
-        {isMobile ? (
-          <div className="px-4">
-            <ProjectCarousel projects={projects} onProjectClick={handleProjectClick} />
-          </div>
-        ) : (
-          <div
-            ref={gridRef}
-            className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 px-4"
-            style={{ perspective: '1200px' }}
-          >
-            {projects.map((project, index) => (
-              <div
-                key={index}
-                data-animate
-                className="project-card group bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl overflow-hidden hover:bg-white/10 transition-all duration-500 cursor-pointer"
-                style={{
-                  transformStyle: 'preserve-3d',
-                  transform: `translateZ(${index % 2 === 0 ? 20 : 40}px)`,
-                  transition: 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
-                }}
-                onClick={() => handleProjectClick(index)}
-              >
-                <div className="relative overflow-hidden" style={{ transformStyle: 'preserve-3d' }}>
-                  <img
-                    src={project.image}
-                    alt={project.title}
-                    className="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-700"
-                    style={{ transform: 'translateZ(30px)' }}
-                  />
-                  <div
-                    className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center"
-                    style={{ transform: 'translateZ(20px)' }}
-                  >
-                    <Eye className="text-white w-8 h-8" />
-                  </div>
-                  <div
-                    className="absolute top-4 right-4 bg-black/50 backdrop-blur-md px-3 py-1 rounded-full"
-                    style={{ transform: 'translateZ(50px)' }}
-                  >
-                    <span className="text-white text-xs">{project.year}</span>
-                  </div>
-                </div>
-
-                <div className="p-6 space-y-4" style={{ transform: 'translateZ(30px)' }}>
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xl font-semibold text-white group-hover:text-pink-300 transition-colors font-serif">
-                      {project.title}
-                    </h3>
-                    <span className="px-2 py-1 bg-pink-500/20 text-pink-400 rounded text-xs">
-                      {project.category}
-                    </span>
-                  </div>
-
-                  <p className="text-gray-400 text-sm leading-relaxed line-clamp-3">
-                    {project.description}
-                  </p>
-
-                  <div className="flex flex-wrap gap-1">
-                    {project.technologies.slice(0, 3).map((tech, techIndex) => (
-                      <span
-                        key={techIndex}
-                        className="px-2 py-1 bg-white/5 border border-white/10 rounded text-xs text-gray-400 hover:bg-pink-500/20 hover:text-pink-300 transition-colors"
-                        style={{
-                          transform: `translateZ(${techIndex * 5}px)`,
-                          transition: 'transform 0.3s ease',
-                        }}
-                      >
-                        {tech}
-                      </span>
+        <div ref={gridRef} className="space-y-24 md:space-y-32">
+          {projects.map((project, index) => {
+            const shots = (project.images || [project.image]).slice(0, 3);
+            const flip = index % 2 === 1;
+            return (
+              <article key={project.title} className="grid md:grid-cols-12 gap-10 md:gap-14 items-center">
+                {/* screenshots fanned like prints on a desk; hover spreads them, click opens the gallery */}
+                <button
+                  type="button"
+                  onClick={() => handleProjectClick(index)}
+                  aria-label={`See screenshots of ${project.title}`}
+                  className={`shot-fan group relative block w-full aspect-[16/11] md:col-span-7 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-blush ${flip ? 'md:order-2' : ''}`}
+                >
+                  {shots
+                    .map((src, k) => ({ src, k }))
+                    .reverse()
+                    .map(({ src, k }) => (
+                      <img
+                        key={k}
+                        src={src}
+                        alt=""
+                        loading="lazy"
+                        draggable={false}
+                        className={`shot shot-${shots.length === 1 ? 'only' : k} absolute inset-0 w-full h-full object-cover object-top rounded-xl border border-white/10 bg-plum`}
+                      />
                     ))}
+                  <span className="absolute bottom-4 left-4 z-10 inline-flex items-center gap-2 rounded-full bg-night/75 backdrop-blur px-3.5 py-1.5 text-xs text-mist opacity-0 translate-y-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100">
+                    <Images size={14} />
+                    {(project.images || [project.image]).length} screenshots
+                  </span>
+                </button>
+
+                <div className={`md:col-span-5 ${flip ? 'md:order-1' : ''}`}>
+                  <p className="text-sm text-star">
+                    {project.category}, {project.year}
+                  </p>
+                  <h3 className="mt-2 font-serif text-3xl md:text-[40px] leading-tight text-mist">{project.title}</h3>
+                  <p className="mt-5 text-haze leading-relaxed max-w-[52ch]">{project.description}</p>
+                  <p className="mt-5 text-sm text-mist/80 leading-relaxed">
+                    <span className="text-haze">Built with </span>
+                    {project.technologies.join(', ')}
+                  </p>
+                  <div className="mt-8 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={() => handleProjectClick(index)}
+                      className="inline-flex items-center gap-2 rounded-full bg-blush px-5 py-2.5 text-sm font-medium text-night transition-colors hover:bg-[#f7bdd5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
+                    >
+                      <Images size={16} />
+                      View screenshots
+                    </button>
+                    {project.githubLink && (
+                      <a
+                        href={project.githubLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5 text-sm text-mist transition-colors hover:border-blush/60 hover:text-blush focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
+                      >
+                        <Github size={16} />
+                        Code on GitHub
+                      </a>
+                    )}
+                    {project.liveLink && (
+                      <a
+                        href={project.liveLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5 text-sm text-mist transition-colors hover:border-blush/60 hover:text-blush"
+                      >
+                        <ExternalLink size={16} />
+                        Open the app
+                      </a>
+                    )}
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
+              </article>
+            );
+          })}
+        </div>
       </div>
 
       {typeof document !== 'undefined' &&

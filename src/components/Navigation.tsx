@@ -57,9 +57,9 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
 
   // Theme colors - reduced purple intensity
   const themeColors = {
-    primary: '#9D4EDD',
-    primaryLight: '#B87CEE',
-    primaryDark: '#7B2D8E',
+    primary: '#F4A6C6',
+    primaryLight: '#F7BDD5',
+    primaryDark: '#E58DB2',
   };
 
   // Sync with external active index
@@ -206,9 +206,9 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
         {`
           .gooey-nav-root {
             --linear-ease: linear(0, 0.068, 0.19 2.7%, 0.804 8.1%, 1.037, 1.199 13.2%, 1.245, 1.27 15.8%, 1.274, 1.272 17.4%, 1.249 19.1%, 0.996 28%, 0.949, 0.928 33.3%, 0.926, 0.933 36.8%, 1.001 45.6%, 1.013, 1.019 50.8%, 1.018 54.4%, 1 63.1%, 0.995 68%, 1.001 85%, 1);
-            --color-1: #9D4EDD;
-            --color-2: #B87CEE;
-            --color-3: #7B2D8E;
+            --color-1: #F4A6C6;
+            --color-2: #F7BDD5;
+            --color-3: #E58DB2;
             --color-4: #8B5CF6;
             --color-5: #A78BFA;
           }
@@ -232,12 +232,12 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
             content: "";
             position: absolute;
             inset: 0;
-            background: linear-gradient(135deg, #B87CEE 0%, #9D4EDD 50%, #7B2D8E 100%);
+            background: linear-gradient(135deg, #F7BDD5 0%, #F4A6C6 50%, #E58DB2 100%);
             transform: scale(0);
             opacity: 0;
             z-index: -1;
             border-radius: 40px;
-            box-shadow: 0 0 12px rgba(157, 78, 221, 0.3);
+            box-shadow: 0 0 12px rgba(244, 166, 198, 0.3);
           }
           
           .gooey-nav-root .effect.active::after {
@@ -345,12 +345,12 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
             position: absolute;
             inset: 0;
             border-radius: 40px;
-            background: linear-gradient(135deg, #B87CEE 0%, #9D4EDD 50%, #7B2D8E 100%);
+            background: linear-gradient(135deg, #F7BDD5 0%, #F4A6C6 50%, #E58DB2 100%);
             opacity: 0;
             transform: scale(0.9);
             transition: all 0.3s cubic-bezier(0.34, 1.2, 0.64, 1);
             z-index: -1;
-            box-shadow: 0 0 10px rgba(157, 78, 221, 0.2);
+            box-shadow: 0 0 10px rgba(244, 166, 198, 0.2);
           }
           
           /* Hover effect for non-active items */
@@ -360,7 +360,7 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
           }
           
           .gooey-nav-root li:hover:not(.active) a {
-            color: #B87CEE !important;
+            color: #F7BDD5 !important;
           }
           
           /* Desktop specific styles */
@@ -396,7 +396,7 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
           
           .gooey-nav-root.mobile li::after {
             border-radius: 30px;
-            background: linear-gradient(135deg, #B87CEE 0%, #9D4EDD 50%, #7B2D8E 100%);
+            background: linear-gradient(135deg, #F7BDD5 0%, #F4A6C6 50%, #E58DB2 100%);
           }
           
           .gooey-nav-root.mobile li a {
@@ -447,11 +447,11 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
           
           .gooey-nav-root.mobile .effect.filter::after {
             border-radius: 30px;
-            background: linear-gradient(135deg, #B87CEE 0%, #9D4EDD 50%, #7B2D8E 100%);
+            background: linear-gradient(135deg, #F7BDD5 0%, #F4A6C6 50%, #E58DB2 100%);
           }
           
           .gooey-nav-root.mobile li:hover:not(.active) a {
-            color: #B87CEE !important;
+            color: #F7BDD5 !important;
           }
         `}
       </style>
@@ -713,7 +713,7 @@ const Navigation: React.FC<NavigationProps> = ({ currentSection, setCurrentSecti
               <button
                 ref={mobileButtonRef}
                 onClick={() => setIsOpen(!isOpen)}
-                className="text-white/80 hover:text-purple-300 transition-colors z-10 relative"
+                className="text-white/80 hover:text-blush transition-colors z-10 relative"
                 aria-label="Toggle menu"
               >
                 <svg

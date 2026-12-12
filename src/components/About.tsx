@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback, type ReactNode } from "react";
 import { useBlurReveal } from "../hooks/useBlurReveal";
-import { User, Briefcase, GraduationCap, Heart, Sparkles, Zap } from "lucide-react";
+import { Download, Mail } from "lucide-react";
 
 // ✅ VITE-SAFE IMAGE IMPORT (NO 404 ON VERCEL)
 import aboutPic from "../assets/img/aboutpic1.webp";
@@ -241,25 +241,21 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
 
   const aboutCards = [
     {
-      icon: <User className="w-6 h-6 text-purple-400" />,
       title: "Personal",
       description:
         "Passionate developer with a creative eye for beautiful, functional designs.",
     },
     {
-      icon: <Briefcase className="w-6 h-6 text-purple-400" />,
       title: "Professional",
       description:
         "Specialized in building intuitive user experiences using modern technologies.",
     },
     {
-      icon: <GraduationCap className="w-6 h-6 text-purple-400" />,
       title: "Education",
       description:
         "Computer Science graduate with a strong foundation in design and development.",
     },
     {
-      icon: <Heart className="w-6 h-6 text-purple-400" />,
       title: "Passion",
       description:
         "I love crafting digital experiences that feel smooth, magical, and meaningful.",
@@ -330,14 +326,10 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
           {/* CONTENT WITH PURPLE GLASS EFFECTS */}
           <div ref={contentRef} className="space-y-2">
             <div>
-              <h2 className="text-5xl font-serif text-white mb-3 mt-4 relative inline-block">
-                About Me
-                <div className="absolute -bottom-2 left-0 w-full h-0.5 bg-gradient-to-r from-purple-400 to-purple-600 rounded-full" />
-              </h2>
-              <div className="h-1 w-16 bg-gradient-to-r from-purple-400 to-purple-600 rounded-full mt-2" />
+              <h2 className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]">About me</h2>
             </div>
 
-            <p className={`text-gray-200 drop-shadow-sm text-lg leading-relaxed ${isMobile ? 'bg-black/40' : 'bg-black/20 backdrop-blur-sm'} p-4 rounded-lg border border-white/5`}>
+            <p className="pt-4 text-mist/90 text-lg leading-relaxed max-w-[56ch] [text-shadow:0_1px_12px_#0C0717]">
               I'm a creative developer who believes technology should feel as
               beautiful as it functions. I combine technical skills with visual
               creativity to build immersive digital experiences.
@@ -345,24 +337,12 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
 
             <div
               ref={cardsRef}
-              className="grid sm:grid-cols-2 gap-4"
+              className="grid sm:grid-cols-2 gap-x-10 pt-6"
             >
               {aboutCards.map((card, index) => (
-                <div
-                  key={index}
-                  className={`group ${isMobile ? 'bg-white/10' : 'bg-white/5 backdrop-blur-md'} border border-white/10 rounded-xl p-6 transition-all duration-300 hover:translate-y-[-5px] hover:shadow-[0_20px_40px_-15px_rgba(128,0,255,0.3)] hover:border-purple-500/30 overflow-hidden cursor-pointer relative`}
-                >
-                  <div className="absolute top-0 left-0 w-full h-0.5 bg-gradient-to-r from-transparent via-purple-400 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-
-                  <div className="mb-3 transition-transform duration-300 group-hover:scale-110">
-                    {card.icon}
-                  </div>
-                  <h3 className="text-white font-semibold mb-2 transition-colors duration-300">
-                    {card.title}
-                  </h3>
-                  <p className="text-gray-300 drop-shadow-sm text-sm">
-                    {card.description}
-                  </p>
+                <div key={index} className="border-t border-white/10 py-5">
+                  <h3 className="text-sm text-star">{card.title}</h3>
+                  <p className="mt-1.5 text-mist/85 text-[15px] leading-relaxed">{card.description}</p>
                 </div>
               ))}
             </div>
@@ -371,14 +351,12 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
               <a
                 href={SubaResume}
                 download
-                className="group relative bg-gradient-to-r from-purple-500 to-purple-700 text-white px-8 py-3 rounded-full font-medium text-center transition-all duration-300 hover:scale-105 overflow-hidden"
+                className="group relative bg-blush text-night px-7 py-3 rounded-full font-medium text-center transition-colors duration-300 hover:bg-[#f7bdd5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
               >
                 <span className="relative z-10 flex items-center justify-center gap-2">
-                  <Sparkles className="w-4 h-4" />
-                  Download Resume
+                  <Download className="w-4 h-4" />
+                  Download resume
                 </span>
-                <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-purple-800 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                <div className="absolute inset-0 bg-white/20 -translate-x-full group-hover:translate-x-full transition-transform duration-700 skew-x-12" />
               </a>
 
               <a
@@ -394,13 +372,12 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
                     scrollToElement(element);
                   }
                 }}
-                className={`group relative ${isMobile ? 'bg-white/10' : 'bg-white/5 backdrop-blur-md'} border border-white/20 text-white px-8 py-3 rounded-full font-medium text-center transition-all duration-300 hover:bg-white/10 hover:border-purple-400/50 overflow-hidden`}
+                className="group relative border border-white/15 text-mist px-7 py-3 rounded-full font-medium text-center transition-colors duration-300 hover:border-blush/60 hover:text-blush focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
               >
                 <span className="relative z-10 flex items-center justify-center gap-2">
-                  <Zap className="w-4 h-4" />
-                  Work With Me
+                  <Mail className="w-4 h-4" />
+                  Work with me
                 </span>
-                <div className="absolute inset-0 bg-purple-400/5 -translate-x-full group-hover:translate-x-full transition-transform duration-700 skew-x-12" />
               </a>
             </div>
           </div>

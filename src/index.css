@@ -271,3 +271,61 @@ body::-webkit-scrollbar {
   .blur-reveal { filter: blur(6px); transform: translate3d(0, 18px, 0); }
   .blur-reveal.is-in { filter: none; transform: none; }
 }
+
+/* ---------------------------------------------------------------- skills: constellations */
+.star-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  flex: none;
+  background: #E8C98E;
+  box-shadow: 0 0 0 3px rgba(232, 201, 142, 0.12), 0 0 10px rgba(232, 201, 142, 0.55);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s, box-shadow 0.3s;
+}
+.constellation-star.is-hot .star-dot {
+  transform: scale(1.7);
+  background: #F4A6C6;
+  box-shadow: 0 0 0 4px rgba(244, 166, 198, 0.16), 0 0 16px rgba(244, 166, 198, 0.85);
+}
+.constellation-star:focus-visible {
+  outline: 2px solid #F4A6C6;
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+.constellation-line {
+  stroke: #B8A4F4;
+  stroke-width: 1;
+  stroke-opacity: 0.38;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.65, 0, 0.35, 1), stroke 0.3s, stroke-opacity 0.3s;
+}
+.constellation.is-drawn .constellation-line { stroke-dashoffset: 0; }
+.constellation-line.is-lit {
+  stroke: #F4A6C6;
+  stroke-opacity: 0.95;
+  transition-delay: 0ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .constellation-line { stroke-dashoffset: 0; transition: none; }
+}
+
+/* ---------------------------------------------------------------- projects: screenshots fanned like prints */
+.shot-fan .shot {
+  box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.8);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), filter 0.4s;
+  transform-origin: 50% 90%;
+}
+.shot-fan .shot-0, .shot-fan .shot-only { transform: none; z-index: 3; }
+.shot-fan .shot-1 { transform: rotate(-4deg) translate(-3%, 2%) scale(0.94); z-index: 2; filter: brightness(0.55); }
+.shot-fan .shot-2 { transform: rotate(4.5deg) translate(3%, 3%) scale(0.9); z-index: 1; filter: brightness(0.4); }
+.shot-fan:hover .shot-0, .shot-fan:focus-visible .shot-0 { transform: translateY(-2%) scale(1.01); }
+.shot-fan:hover .shot-1, .shot-fan:focus-visible .shot-1 { transform: rotate(-8deg) translate(-12%, 3%) scale(0.92); filter: brightness(0.7); }
+.shot-fan:hover .shot-2, .shot-fan:focus-visible .shot-2 { transform: rotate(9deg) translate(12%, 4%) scale(0.88); filter: brightness(0.6); }
+@media (max-width: 767px) {
+  .shot-fan .shot-1 { transform: rotate(-3deg) translate(-2%, 2%) scale(0.95); }
+  .shot-fan .shot-2 { transform: rotate(3deg) translate(2%, 3%) scale(0.92); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shot-fan .shot { transition: none; }
+}

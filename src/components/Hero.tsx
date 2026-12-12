@@ -359,13 +359,10 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
             {/* CTA Buttons */}
             <div
               ref={ctaRef}
-              className="flex flex-col sm:flex-row gap-4 pt-6 justify-center lg:justify-start"
+              className="flex flex-col sm:flex-row items-center gap-4 pt-6 justify-center lg:justify-start"
             >
               <button
-                className="group bg-gradient-to-r from-pink-500 to-purple-500 text-white px-6 py-3 rounded-2xl font-medium transition-all duration-300 hover:scale-105 hover:shadow-xl flex items-center gap-2 relative overflow-hidden"
-                style={{
-                  boxShadow: '8px 8px 16px rgba(0,0,0,0.2), -4px -4px 12px rgba(255,255,255,0.1), inset 1px 1px 2px rgba(255,255,255,0.3), inset -2px -2px 4px rgba(0,0,0,0.1)'
-                }}
+                className="group bg-blush text-night px-7 py-3 rounded-full font-medium transition-colors duration-300 hover:bg-[#f7bdd5] flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
                 onClick={() => {
                   const element = document.getElementById('projects');
                   if (element) {
@@ -377,9 +374,8 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
                   }
                 }}
               >
-                <div className="absolute inset-0 bg-gradient-to-r from-pink-600 to-purple-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                <FolderKanban size={18} className="relative z-10 group-hover:scale-110 transition-transform duration-300" />
-                <span className="relative z-10">See My Projects</span>
+                <FolderKanban size={18} />
+                <span>See my projects</span>
               </button>
 
               <Magnet
@@ -389,10 +385,7 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
                 inactiveTransition="transform 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1)"
               >
                 <button
-                  className="group border-2 border-purple-500/30 text-pink-300 px-6 py-3 rounded-2xl font-medium transition-all duration-300 hover:scale-105 hover:bg-purple-500/10 hover:border-purple-500/50 flex items-center gap-2 relative overflow-hidden"
-                  style={{
-                    boxShadow: '8px 8px 16px rgba(0,0,0,0.2), -4px -4px 12px rgba(255,255,255,0.05), inset 1px 1px 2px rgba(255,255,255,0.1), inset -2px -2px 4px rgba(0,0,0,0.1)'
-                  }}
+                  className="group border border-white/15 text-mist px-7 py-3 rounded-full font-medium transition-colors duration-300 hover:border-blush/60 hover:text-blush flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
                   onClick={() => {
                     const element = document.getElementById('contact');
                     if (element) {
@@ -404,8 +397,8 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
                     }
                   }}
                 >
-                  <Mail size={18} className="relative z-10 group-hover:scale-110 group-hover:rotate-12 transition-all duration-300" />
-                  <span className="relative z-10">Let's Talk</span>
+                  <Mail size={18} />
+                  <span>Let's talk</span>
                 </button>
               </Magnet>
             </div>

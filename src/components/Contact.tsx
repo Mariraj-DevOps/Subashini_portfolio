@@ -1,15 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { gsap } from 'gsap'; // eslint-disable-line @typescript-eslint/no-unused-vars
+import React, { useRef, useState } from 'react';
 import { useBlurReveal } from '../hooks/useBlurReveal';
-import { Mail, Phone, MapPin, Github, Linkedin, Instagram, Twitter, Send } from 'lucide-react';
+import { Phone, MapPin, Github, Linkedin, Instagram, Send, Copy, Check } from 'lucide-react';
 
-const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: string) => void; locomotiveScroll?: any }> = ({ currentSection, setCurrentSection, locomotiveScroll }) => {
+const EMAIL = 'subashinioffcl@gmail.com';
+
+const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: string) => void; locomotiveScroll?: any }> = () => {
   const contactRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
   const infoRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
-  const previousSection = useRef<string>('projects');
 
   const [formData, setFormData] = useState({
     name: '',
@@ -18,57 +18,28 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
     message: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null);
+  const [copied, setCopied] = useState(false);
 
 
   // Soft blur-in as each part comes onto the screen
   useBlurReveal(() => [titleRef.current, infoRef.current, formRef.current, footerRef.current]);
 
-  // Contact info
-  const contactInfo = [
-    {
-      icon: <Mail className="w-5 h-5 text-pink-300" />,
-      label: "Email",
-      value: "cxndy.mee@gmail.com",
-      href: "mailto:cxndy.mee@gmail.com"
-    },
-    {
-      icon: <Phone className="w-5 h-5 text-purple-300" />,
-      label: "Phone",
-      value: "+91 8056576125",
-      href: "tel:+91 8056576125"
-    },
-    {
-      icon: <MapPin className="w-5 h-5 text-blue-300" />,
-      label: "Location",
-      value: "Tuticorin, TamilNadu, India",
-      href: "#"
-    }
+  const socialLinks = [
+    { icon: <Github className="w-[18px] h-[18px]" />, name: 'GitHub', href: 'https://github.com/Gnana-Subashini' },
+    { icon: <Linkedin className="w-[18px] h-[18px]" />, name: 'LinkedIn', href: 'https://www.linkedin.com/in/gnana-subashini-r' },
+    { icon: <Instagram className="w-[18px] h-[18px]" />, name: 'Instagram', href: 'https://www.instagram.com/_zsubx_/' },
   ];
 
-  const socialLinks = [
-    {
-      icon: <Github className="w-5 h-5" />,
-      href: "https://github.com/Gnana-Subashini",
-      color: "hover:bg-gray-700 hover:text-white"
-    },
-    {
-      icon: <Linkedin className="w-5 h-5" />,
-      href: "https://www.linkedin.com/in/gnana-subashini-r",
-      color: "hover:bg-blue-600 hover:text-white"
-    },
-    {
-      icon: <Twitter className="w-5 h-5" />,
-      href: "https://twitter.com",
-      color: "hover:bg-blue-400 hover:text-white"
-    },
-    {
-      icon: <Instagram className="w-5 h-5" />,
-      href: "https://www.instagram.com/_zsubx_/",
-      color: "hover:bg-pink-600 hover:text-white"
-    },
-    
-  ];
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(EMAIL);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      window.location.href = `mailto:${EMAIL}`;
+    }
+  };
 
   // Handle input change
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -80,17 +51,16 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
   const validateForm = () => {
     const { name, email, subject, message } = formData;
     if (!name.trim() || !email.trim() || !subject.trim() || !message.trim()) {
-      setStatus("⚠️ Please fill in all fields.");
+      setStatus({ tone: 'warn', text: 'Please fill in every field.' });
       return false;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setStatus("⚠️ Please enter a valid email address.");
+      setStatus({ tone: 'warn', text: 'That email address looks incomplete. Check it and try again.' });
       return false;
     }
     return true;
   };
 
-  // ✅ FIXED: Use correct API endpoint for Vercel
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
@@ -99,7 +69,6 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
     setStatus(null);
 
     try {
-      // ✅ Use relative path for Vercel deployment
       const res = await fetch("/api/send-mail", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -108,179 +77,139 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
 
       const data = await res.json();
       if (data.success) {
-        setStatus("✅ Message sent successfully!");
+        setStatus({ tone: 'ok', text: 'Message sent. I will reply to your email soon.' });
         setFormData({ name: '', email: '', subject: '', message: '' });
       } else {
-        setStatus(`❌ ${data.message}`);
+        setStatus({ tone: 'warn', text: data.message || 'The message could not be sent. Please try again, or email me directly.' });
       }
     } catch (err) {
       console.error("Error sending message:", err);
-      setStatus("⚠️ Network error. Please try again.");
+      setStatus({ tone: 'warn', text: 'No connection. Check your internet and send again, or email me directly.' });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  return (
-    <div
-      ref={contactRef}
-      id="contact"
-      className="md:min-h-screen py-20 snap-start"
-    >
-      <div className="container mx-auto px-6">
-        {/* Title */}
-        <div ref={titleRef} className="text-center mb-16">
-          <h2 className="text-5xl text-white font-serif mb-4">
-            Let's Connect
-          </h2>
-          <div className="h-1 w-24 bg-gradient-to-r from-pink-400 to-purple-400 mx-auto mb-6 rounded-full" />
-          <p className="text-gray-400 text-lg max-w-2xl mx-auto">
-            I'd love to hear about your project or just say hello!
-          </p>
-        </div>
-        
-        <div className="grid lg:grid-cols-2 gap-16">
-          {/* Contact Info */}
-          <div ref={infoRef} className="space-y-8">
-            <div className="space-y-6">
-              <h3 className="text-2xl font-semibold text-white mb-6 font-serif">
-                Get in Touch
-              </h3>
-              {contactInfo.map((info, index) => (
-                <a
-                  key={index}
-                  href={info.href}
-                  className="flex items-center gap-4 p-4 bg-white/5 backdrop-blur-md border border-white/10 rounded-xl hover:bg-white/10 transition-all duration-300 group"
-                >
-                  <div className="w-12 h-12 bg-gradient-to-br from-pink-500 to-purple-500 rounded-xl flex items-center justify-center text-white group-hover:scale-110 transition-transform">
-                    {info.icon}
-                  </div>
-                  <div>
-                    <div className="text-gray-400 text-sm">{info.label}</div>
-                    <div className="text-white font-medium">{info.value}</div>
-                  </div>
-                </a>
-              ))}
-            </div>
+  const field =
+    'w-full bg-transparent border-0 border-b border-white/15 px-0 pt-2 pb-3 text-mist placeholder:text-haze/50 focus:outline-none focus:border-blush transition-colors';
+  const label = 'block text-sm text-haze';
 
-            {/* Social */}
-            <div className="space-y-4">
-              <h4 className="text-white font-semibold font-serif">Follow Me</h4>
-              <div className="flex gap-4">
-                {socialLinks.map((social, index) => (
+  return (
+    <div ref={contactRef} id="contact" className="md:min-h-screen pt-24 md:pt-28 pb-10">
+      <div className="max-w-6xl mx-auto px-6 sm:px-8">
+        <div className="grid lg:grid-cols-12 gap-16 lg:gap-20">
+          {/* left: say hello */}
+          <div ref={titleRef} className="lg:col-span-6">
+            <h2 className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]">Let's work together</h2>
+            <p className="mt-5 max-w-md text-haze text-base md:text-lg leading-relaxed">
+              Have a project, an internship or just a question? Write to me and I will get back to you.
+            </p>
+
+            <div ref={infoRef} className="mt-12">
+              <div className="flex items-center gap-3 flex-wrap">
+                <a
+                  href={`mailto:${EMAIL}`}
+                  className="font-serif text-2xl sm:text-3xl text-mist underline decoration-blush/50 decoration-1 underline-offset-[10px] transition-colors hover:text-blush hover:decoration-blush break-all"
+                >
+                  {EMAIL}
+                </a>
+                <button
+                  type="button"
+                  onClick={copyEmail}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs text-haze transition-colors hover:text-mist hover:border-white/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blush"
+                  aria-live="polite"
+                >
+                  {copied ? <Check size={14} className="text-blush" /> : <Copy size={14} />}
+                  {copied ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+
+              <ul className="mt-10 space-y-4 text-mist/90">
+                <li>
+                  <a href="tel:+918056576125" className="inline-flex items-center gap-3 hover:text-blush transition-colors">
+                    <Phone size={18} className="text-star" />
+                    +91 80565 76125
+                  </a>
+                </li>
+                <li className="inline-flex items-center gap-3">
+                  <MapPin size={18} className="text-star" />
+                  Tuticorin, Tamil Nadu, India
+                </li>
+              </ul>
+
+              <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3">
+                {socialLinks.map((s) => (
                   <a
-                    key={index}
-                    href={social.href}
+                    key={s.name}
+                    href={s.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`w-12 h-12 bg-white/5 backdrop-blur-md border border-white/10 rounded-xl flex items-center justify-center text-gray-300 transition-all duration-300 hover:scale-110 ${social.color}`}
+                    className="inline-flex items-center gap-2 text-sm text-haze transition-colors hover:text-blush focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush rounded"
                   >
-                    {social.icon}
+                    {s.icon}
+                    {s.name}
                   </a>
                 ))}
               </div>
             </div>
           </div>
 
-          {/* Form */}
+          {/* right: the form */}
           <form
             ref={formRef}
             onSubmit={handleSubmit}
-            className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-8"
-           
+            noValidate
+            className="lg:col-span-6 rounded-2xl bg-plum/70 backdrop-blur-md border border-white/[0.07] p-7 sm:p-10"
           >
-            <h3 className="text-2xl font-semibold text-white mb-6 font-serif">
-              Send Message
-            </h3>
+            <h3 className="font-serif text-2xl text-mist">Send a message</h3>
 
-            <div className="space-y-6">
-              {/* Name + Email */}
-              <div className="grid sm:grid-cols-2 gap-4">
-                {['name', 'email'].map((field) => (
-                  <div key={field} className="relative">
-                    <input
-                      type={field === 'email' ? 'email' : 'text'}
-                      name={field}
-                      value={formData[field as keyof typeof formData]}
-                      onChange={handleInputChange}
-                      className="w-full bg-white/5 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-transparent focus:outline-none focus:border-pink-400 peer"
-                      placeholder=" "
-                      required
-                    />
-                    <label className="absolute left-4 top-3 text-gray-400 transition-all duration-300 pointer-events-none peer-focus:-translate-y-8 peer-focus:scale-75 peer-focus:text-pink-400 peer-[:not(:placeholder-shown)]:-translate-y-8 peer-[:not(:placeholder-shown)]:scale-75">
-                      {field === 'name' ? 'Full Name' : 'Email Address'}
-                    </label>
-                  </div>
-                ))}
+            <div className="mt-8 space-y-8">
+              <div className="grid sm:grid-cols-2 gap-8">
+                <div>
+                  <label htmlFor="c-name" className={label}>Your name</label>
+                  <input id="c-name" name="name" type="text" autoComplete="name" value={formData.name} onChange={handleInputChange} className={field} />
+                </div>
+                <div>
+                  <label htmlFor="c-email" className={label}>Your email</label>
+                  <input id="c-email" name="email" type="email" autoComplete="email" value={formData.email} onChange={handleInputChange} className={field} />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="c-subject" className={label}>Subject</label>
+                <input id="c-subject" name="subject" type="text" value={formData.subject} onChange={handleInputChange} className={field} />
+              </div>
+              <div>
+                <label htmlFor="c-message" className={label}>Message</label>
+                <textarea id="c-message" name="message" rows={4} value={formData.message} onChange={handleInputChange} className={`${field} resize-none`} />
               </div>
 
-              {/* Subject */}
-              <div className="relative">
-                <input
-                  type="text"
-                  name="subject"
-                  value={formData.subject}
-                  onChange={handleInputChange}
-                  className="w-full bg-white/5 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-transparent focus:outline-none focus:border-pink-400 peer"
-                  placeholder=" "
-                  required
-                />
-                <label className="absolute left-4 top-3 text-gray-400 transition-all duration-300 pointer-events-none peer-focus:-translate-y-8 peer-focus:scale-75 peer-focus:text-pink-400 peer-[:not(:placeholder-shown)]:-translate-y-8 peer-[:not(:placeholder-shown)]:scale-75">
-                  Subject
-                </label>
-              </div>
-
-              {/* Message */}
-              <div className="relative">
-                <textarea
-                  name="message"
-                  value={formData.message}
-                  onChange={handleInputChange}
-                  rows={5}
-                  className="w-full bg-white/5 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-transparent focus:outline-none focus:border-pink-400 resize-none peer"
-                  placeholder=" "
-                  required
-                />
-                <label className="absolute left-4 top-3 text-gray-400 transition-all duration-300 pointer-events-none peer-focus:-translate-y-8 peer-focus:scale-75 peer-focus:text-pink-400 peer-[:not(:placeholder-shown)]:-translate-y-8 peer-[:not(:placeholder-shown)]:scale-75">
-                  Your Message
-                </label>
-              </div>
-
-              {/* Button */}
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full bg-gradient-to-r from-pink-500 to-purple-500 text-white py-3 rounded-xl font-medium transition-all duration-300 hover:scale-105 hover:shadow-xl hover:shadow-pink-500/25 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isSubmitting ? (
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                ) : (
-                  <>
+              <div className="flex flex-wrap items-center gap-5 pt-2">
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-2 rounded-full bg-blush px-7 py-3 text-sm font-medium text-night transition-colors hover:bg-[#f7bdd5] disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
+                >
+                  {isSubmitting ? (
+                    <span className="w-4 h-4 border-2 border-night/30 border-t-night rounded-full animate-spin" />
+                  ) : (
                     <Send size={16} />
-                    Send Message
-                  </>
+                  )}
+                  {isSubmitting ? 'Sending' : 'Send message'}
+                </button>
+                {status && (
+                  <p role="status" className={`text-sm ${status.tone === 'ok' ? 'text-star' : 'text-blush'}`}>
+                    {status.text}
+                  </p>
                 )}
-              </button>
-
-              {/* Status */}
-              {status && (
-                <p className="text-center text-sm text-gray-300 mt-2">{status}</p>
-              )}
+              </div>
             </div>
           </form>
         </div>
 
-        {/* Footer */}
-        <div
-          ref={footerRef}
-          className="mt-20 pt-8 border-t border-white/10 text-center"
-         
-        >
-          <p className="text-gray-400">
-            © {new Date().getFullYear()} Subashini. Crafted with love and magic ✨
-          </p>
+        <div ref={footerRef} className="mt-24 pt-8 border-t border-white/[0.08] flex flex-col sm:flex-row gap-2 justify-between text-sm text-haze">
+          <p>© {new Date().getFullYear()} Subashini</p>
+          <p>Made with love and a little magic</p>
         </div>
-        
       </div>
     </div>
   );

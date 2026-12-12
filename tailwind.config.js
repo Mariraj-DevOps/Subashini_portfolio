@@ -3,6 +3,15 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      colors: {
+        night: '#0C0717',
+        plum: '#1A1128',
+        blush: '#F4A6C6',
+        lilac: '#B8A4F4',
+        star: '#E8C98E',
+        mist: '#EDE7F4',
+        haze: '#A89DBB',
+      },
      fontFamily: {
         anta: ['"Anta"', 'sans-serif'],
    arthead: ['"Arthead FREE"', 'sans-serif'],
