@@ -2,29 +2,33 @@ import React, { useRef } from 'react';
 import { useBlurReveal } from '../hooks/useBlurReveal';
 
 /**
- * How I work with you: five steps from the first call to after handover, written from my side
- * (the client relationship), not the company's technical process.
+ * How I lead your project: six steps from the business case to support after handover, from the
+ * CEO's side (strategy, technical design, ethics, accountability), not the company's site process.
  */
 const steps = [
   {
-    title: 'I listen first',
-    text: 'Before any drawing or quote, I want to know how your team meets, works and what slows it down today.',
+    title: 'The business case first',
+    text: 'Before any equipment or code, I agree with you what the project must achieve for your organisation: the goal, the budget, the timeline and how we will know it worked.',
   },
   {
-    title: 'A plan you can read',
-    text: 'What you get, what it costs and when, in plain words, so you can decide without a dictionary.',
+    title: 'A strategy, not a shopping list',
+    text: 'I plan the whole picture: what to do now, what can wait and how it grows with you, so today\'s spend is not wasted when you expand tomorrow.',
   },
   {
-    title: 'One person to call',
-    text: 'From the first call to handover you deal with me, not a chain of people passing your message along.',
+    title: 'I own the technical design',
+    text: 'AV, acoustics, networks, cloud and software: I work through every layer of the design with our engineers, so the parts fit together before anything is built.',
   },
   {
-    title: 'You see the progress',
-    text: 'Regular updates with photos from site, so you never have to ask where things stand.',
+    title: 'Honest scope and pricing',
+    text: 'I only recommend what you need, quote it line by line with nothing hidden, and tell you plainly if something will not serve your goal.',
   },
   {
-    title: 'I come back after',
-    text: 'Once your team has used it for a while, I check in to see what works and what we can make easier.',
+    title: 'One person accountable',
+    text: 'Cost, schedule and quality are my responsibility from the first meeting to handover. You always know who to call and where things stand.',
+  },
+  {
+    title: 'Signed off by me, then supported',
+    text: 'I check the finished work against the plan before it is handed over, then stay on as your partner for support and the next phase.',
   },
 ];
 
@@ -39,10 +43,10 @@ const Process: React.FC = () => {
       <div className="grid gap-12 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16">
         <div>
           <div ref={headRef}>
-            <p className="text-xs uppercase tracking-[0.25em] text-star">From first call to handover</p>
-            <h3 className="mt-3 font-serif text-4xl md:text-5xl text-mist leading-[1.1]">How I work with you</h3>
+            <p className="text-xs uppercase tracking-[0.25em] text-star">Strategy, engineering and trust</p>
+            <h3 className="mt-3 font-serif text-4xl md:text-5xl text-mist leading-[1.1]">How I lead your project</h3>
             <p className="mt-5 text-haze leading-relaxed max-w-sm">
-              The part of a Candrix project I look after myself: you, your team and keeping every promise we make.
+              As founder and CEO I look after the whole of it: the business reasons behind it, the technical design across every layer, and the promises we keep along the way.
             </p>
           </div>
         </div>
