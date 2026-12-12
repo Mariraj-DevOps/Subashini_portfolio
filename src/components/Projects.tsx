@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useBlurReveal } from '../hooks/useBlurReveal';
-import { ExternalLink, Github, Images, X, ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
+import { ExternalLink, Github, Images, X, ChevronLeft, ChevronRight, ArrowUpRight, LayoutList } from 'lucide-react';
 import { COMPANY_PROJECTS, CANDRIX_URL } from '../data/company';
 import { motion, AnimatePresence } from 'framer-motion';
 import zoomxImg from '../assets/img/zoomx.png';
@@ -52,19 +52,143 @@ interface Project {
 
 const ZOOMX_INDEX = 2;
 
-// the small heading that opens each group of projects
-const GroupHead: React.FC<{ label: string; note: React.ReactNode }> = ({ label, note }) => (
-  <div data-reveal className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-8 border-b border-white/10 pb-5 !mb-[-2rem] md:!mb-[-3rem]">
-    <h3 className="font-serif text-2xl md:text-3xl text-mist shrink-0">{label}</h3>
-    <p className="text-sm text-haze leading-relaxed sm:pb-1">{note}</p>
-  </div>
-);
+
+// Every project in one stack, in a sheet over the page
+const ProjectList: React.FC<{
+  kind: 'company' | 'personal';
+  personal: Project[];
+  onOpenGallery: (index: number) => void;
+  galleryOpen: boolean;
+  onClose: () => void;
+}> = ({ kind, personal, onOpenGallery, galleryOpen, onClose }) => {
+  const galleryRef = useRef(galleryOpen);
+  galleryRef.current = galleryOpen;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !galleryRef.current) onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    document.body.classList.add('modal-open', 'sheet-open');
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+      document.body.classList.remove('modal-open', 'sheet-open');
+    };
+  }, [onClose]);
+
+  const company = kind === 'company';
+  const btn = 'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush';
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      data-lenis-prevent
+      className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center sm:p-6 bg-night/85 backdrop-blur-md"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label={company ? 'Company projects' : 'Personal projects'}
+        initial={{ y: 40, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 40, opacity: 0 }}
+        transition={{ type: 'spring', duration: 0.5, bounce: 0.15 }}
+        className="w-full max-w-4xl max-h-[92vh] overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl border border-white/10 bg-plum hide-scrollbar-mobile"
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-white/10 bg-plum/95 px-5 sm:px-8 py-4 backdrop-blur">
+          <div>
+            <p className="text-xs text-star">{company ? 'Candrix' : 'On my own'}</p>
+            <h3 className="font-serif text-2xl text-mist">{company ? 'Company projects' : 'Personal projects'}</h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-haze transition-colors hover:bg-white/10 hover:text-mist"
+          >
+            <X size={22} />
+          </button>
+        </div>
+
+        <ul className="divide-y divide-white/10">
+          {(company ? COMPANY_PROJECTS : personal).map((p, i) => {
+            const cp = company ? (p as (typeof COMPANY_PROJECTS)[number]) : null;
+            const pp = company ? null : (p as Project);
+            const cover = cp ? cp.images[0] : pp!.image;
+            const shots = cp ? cp.images.length : (pp!.images || [pp!.image]).length;
+            return (
+              <li key={p.title} className="grid sm:grid-cols-[220px_1fr] gap-5 sm:gap-7 px-5 sm:px-8 py-7">
+                <button
+                  type="button"
+                  onClick={() => (cp ? window.open(cp.link, '_blank', 'noopener,noreferrer') : onOpenGallery(i))}
+                  className="group relative block aspect-[16/10] overflow-hidden rounded-lg border border-white/10 bg-night"
+                  aria-label={cp ? `Read the ${p.title} case study` : `See screenshots of ${p.title}`}
+                >
+                  <img src={cover} alt="" loading="lazy" className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105" />
+                  <span className="absolute bottom-2 left-2 rounded-full bg-night/80 px-2.5 py-1 text-[11px] text-mist">
+                    {cp ? 'Case study' : `${shots} screenshots`}
+                  </span>
+                </button>
+                <div>
+                  <p className="text-sm text-star">{p.category}, {p.year}</p>
+                  <h4 className="mt-1 font-serif text-2xl leading-snug text-mist">{p.title}</h4>
+                  <p className="mt-3 text-[15px] leading-relaxed text-haze">{p.description}</p>
+                  <p className="mt-3 text-sm text-mist/80">
+                    <span className="text-haze">{cp ? 'What we delivered ' : 'Built with '}</span>
+                    {(cp ? cp.delivered : pp!.technologies).join(', ')}
+                  </p>
+                  <div className="mt-5 flex flex-wrap gap-2.5">
+                    {cp && (
+                      <a href={cp.link} target="_blank" rel="noopener noreferrer" className={`${btn} bg-blush font-medium text-night hover:bg-[#f7bdd5]`}>
+                        Read the case study <ArrowUpRight size={15} />
+                      </a>
+                    )}
+                    {pp && (
+                      <button type="button" onClick={() => onOpenGallery(i)} className={`${btn} bg-blush font-medium text-night hover:bg-[#f7bdd5]`}>
+                        <Images size={15} /> View screenshots
+                      </button>
+                    )}
+                    {pp?.githubLink && (
+                      <a href={pp.githubLink} target="_blank" rel="noopener noreferrer" className={`${btn} border border-white/15 text-mist hover:border-blush/60 hover:text-blush`}>
+                        <Github size={15} /> Code on GitHub
+                      </a>
+                    )}
+                    {pp?.liveLink && (
+                      <a href={pp.liveLink} target="_blank" rel="noopener noreferrer" className={`${btn} border border-white/15 text-mist hover:border-blush/60 hover:text-blush`}>
+                        <ExternalLink size={15} /> Open the app
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        {company && (
+          <p className="border-t border-white/10 px-5 sm:px-8 py-5 text-sm text-haze">
+            More of our work is on the{' '}
+            <a href={CANDRIX_URL} target="_blank" rel="noopener noreferrer" className="text-mist underline decoration-white/25 underline-offset-4 hover:text-blush">
+              Candrix website
+            </a>
+            .
+          </p>
+        )}
+      </motion.div>
+    </motion.div>
+  );
+};
 
 const Projects: React.FC<{ currentSection: string }> = () => {
   const projectsRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const [selectedProject, setSelectedProject] = useState<number | null>(null);
+  const [openList, setOpenList] = useState<'company' | 'personal' | null>(null);
 
 
 
@@ -152,6 +276,23 @@ const Projects: React.FC<{ currentSection: string }> = () => {
     },
   ];
 
+  const stacks = [
+    {
+      kind: 'company' as const,
+      eyebrow: 'Candrix',
+      title: 'Company projects',
+      covers: COMPANY_PROJECTS.map((p) => p.images[0]),
+      items: COMPANY_PROJECTS.map((p) => p.title),
+    },
+    {
+      kind: 'personal' as const,
+      eyebrow: 'On my own',
+      title: 'Personal projects',
+      covers: projects.map((p) => p.image),
+      items: projects.map((p) => p.title),
+    },
+  ];
+
   const handleProjectClick = (index: number) => {
     if (index === ZOOMX_INDEX && projects[ZOOMX_INDEX].liveLink) {
       window.open(projects[ZOOMX_INDEX].liveLink, '_blank', 'noopener,noreferrer');
@@ -224,8 +365,10 @@ const Projects: React.FC<{ currentSection: string }> = () => {
 
       return () => {
         document.removeEventListener('keydown', handleKeyDown);
-        document.body.style.overflow = '';
-        document.body.classList.remove('modal-open');
+        if (!document.body.classList.contains('sheet-open')) {
+          document.body.style.overflow = '';
+          document.body.classList.remove('modal-open');
+        }
       };
     }, []);
 
@@ -414,159 +557,83 @@ const Projects: React.FC<{ currentSection: string }> = () => {
   return (
     <div ref={projectsRef} id="projects" className="md:min-h-screen py-24 md:py-28">
       <div className="max-w-6xl mx-auto px-6 sm:px-8">
-        <div ref={titleRef} className="max-w-xl mb-16 md:mb-24">
+        <div ref={titleRef} className="max-w-xl mb-14 md:mb-20">
           <RevealHeading text="Projects" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
           <p className="mt-5 text-haze text-base md:text-lg leading-relaxed">
-            The work we deliver for clients at Candrix, and the apps I still build on my own.
+            Client work we deliver at Candrix, and the apps I build on my own. Open a stack to see every project.
           </p>
         </div>
 
-        <div ref={gridRef} className="space-y-24 md:space-y-32">
-          <GroupHead
-            label="Company projects"
-            note={<>Delivered by our team at Candrix. Each one opens its full case study on the <a href={CANDRIX_URL} target="_blank" rel="noopener noreferrer" className="text-mist underline decoration-white/25 underline-offset-4 hover:text-blush hover:decoration-blush/60">Candrix website</a>.</>}
-          />
-          {COMPANY_PROJECTS.map((project, index) => {
-            const flip = index % 2 === 1;
-            return (
-              <article key={project.title} data-reveal className="grid md:grid-cols-12 gap-10 md:gap-14 items-center">
-                <a
-                  href={project.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onPointerMove={tilt}
-                  onPointerLeave={untilt}
-                  aria-label={`Read the ${project.title} case study on the Candrix website`}
-                  className={`shot-fan group relative block w-full aspect-[16/11] md:col-span-7 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-blush ${flip ? 'md:order-2' : ''}`}
-                >
-                  {project.images
-                    .map((src, k) => ({ src, k }))
-                    .reverse()
-                    .map(({ src, k }) => (
-                      <img
-                        key={k}
-                        src={src}
-                        alt=""
-                        loading="lazy"
-                        draggable={false}
-                        className={`shot shot-${k} absolute inset-0 w-full h-full object-cover object-top rounded-xl border border-white/10 bg-plum`}
-                      />
-                    ))}
-                  <span className="absolute bottom-4 left-4 z-10 inline-flex items-center gap-2 rounded-full bg-night/75 backdrop-blur px-3.5 py-1.5 text-xs text-mist opacity-0 translate-y-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100">
-                    <ArrowUpRight size={14} />
-                    Opens on candrix
-                  </span>
-                </a>
+        <div ref={gridRef} className="grid md:grid-cols-2 gap-16 md:gap-12 lg:gap-16">
+          {stacks.map((st) => (
+            <article key={st.kind} data-reveal className="min-w-0">
+              {/* the projects piled like prints; scrolling deals them out, hover spreads them, click opens the list */}
+              <button
+                type="button"
+                onClick={() => setOpenList(st.kind)}
+                onPointerMove={tilt}
+                onPointerLeave={untilt}
+                aria-label={`Open ${st.title.toLowerCase()}`}
+                className="shot-fan group relative block w-[90%] mx-auto md:w-full aspect-[16/11] rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-blush"
+              >
+                {st.covers
+                  .map((src, k) => ({ src, k }))
+                  .reverse()
+                  .map(({ src, k }) => (
+                    <img
+                      key={k}
+                      src={src}
+                      alt=""
+                      loading="lazy"
+                      draggable={false}
+                      className={`shot shot-${k} absolute inset-0 w-full h-full object-cover object-top rounded-xl border border-white/10 bg-plum`}
+                    />
+                  ))}
+                <span className="absolute top-4 right-4 z-10 rounded-full bg-night/80 backdrop-blur px-3 py-1 text-xs text-mist">
+                  {st.items.length} projects
+                </span>
+              </button>
 
-                <div data-drift className={`md:col-span-5 ${flip ? 'md:order-1' : ''}`}>
-                  <p className="text-sm text-star">
-                    Candrix · {project.category}, {project.year}
-                  </p>
-                  <RevealHeading as="h3" text={project.title} className="mt-2 font-serif text-3xl md:text-[40px] leading-tight text-mist" />
-                  <p className="mt-5 text-haze leading-relaxed max-w-[52ch]">{project.description}</p>
-                  <p className="mt-5 text-sm text-mist/80 leading-relaxed">
-                    <span className="text-haze">What we delivered </span>
-                    {project.delivered.join(', ')}
-                  </p>
-                  <div className="mt-8 flex flex-wrap gap-3">
-                    <a
-                      href={project.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 rounded-full bg-blush px-5 py-2.5 text-sm font-medium text-night transition-colors hover:bg-[#f7bdd5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
-                    >
-                      Read the case study
-                      <ArrowUpRight size={16} />
-                    </a>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-
-          <GroupHead label="Personal projects" note="Apps I designed and built on my own, from a team task manager to an AI sketch maker." />
-          {projects.map((project, index) => {
-            const shots = (project.images || [project.image]).slice(0, 3);
-            const flip = (index + COMPANY_PROJECTS.length) % 2 === 1;
-            return (
-              <article key={project.title} data-reveal className="grid md:grid-cols-12 gap-10 md:gap-14 items-center">
-                {/* screenshots fanned like prints on a desk; hover spreads them, click opens the gallery */}
+              <div className="mt-10">
+                <p className="text-sm text-star">{st.eyebrow}</p>
+                <h3 className="mt-1.5 font-serif text-3xl md:text-[34px] leading-tight text-mist">{st.title}</h3>
+                <ul className="mt-5 border-t border-white/10">
+                  {st.items.map((name) => (
+                    <li key={name} className="flex items-center gap-3 border-b border-white/10 py-3 text-[15px] text-mist/85">
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-star" aria-hidden="true" />
+                      <span className="truncate">{name}</span>
+                    </li>
+                  ))}
+                </ul>
                 <button
                   type="button"
-                  onClick={() => handleProjectClick(index)}
-                  onPointerMove={tilt}
-                  onPointerLeave={untilt}
-                  aria-label={`See screenshots of ${project.title}`}
-                  className={`shot-fan group relative block w-full aspect-[16/11] md:col-span-7 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-blush ${flip ? 'md:order-2' : ''}`}
+                  onClick={() => setOpenList(st.kind)}
+                  className="mt-7 inline-flex items-center gap-2 rounded-full bg-blush px-5 py-2.5 text-sm font-medium text-night transition-colors hover:bg-[#f7bdd5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
                 >
-                  {shots
-                    .map((src, k) => ({ src, k }))
-                    .reverse()
-                    .map(({ src, k }) => (
-                      <img
-                        key={k}
-                        src={src}
-                        alt=""
-                        loading="lazy"
-                        draggable={false}
-                        className={`shot shot-${shots.length === 1 ? 'only' : k} absolute inset-0 w-full h-full object-cover object-top rounded-xl border border-white/10 bg-plum`}
-                      />
-                    ))}
-                  <span className="absolute bottom-4 left-4 z-10 inline-flex items-center gap-2 rounded-full bg-night/75 backdrop-blur px-3.5 py-1.5 text-xs text-mist opacity-0 translate-y-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100">
-                    <Images size={14} />
-                    {(project.images || [project.image]).length} screenshots
-                  </span>
+                  <LayoutList size={16} />
+                  View all {st.items.length}
                 </button>
-
-                <div data-drift className={`md:col-span-5 ${flip ? 'md:order-1' : ''}`}>
-                  <p className="text-sm text-star">
-                    {project.category}, {project.year}
-                  </p>
-                  <RevealHeading as="h3" text={project.title} className="mt-2 font-serif text-3xl md:text-[40px] leading-tight text-mist" />
-                  <p className="mt-5 text-haze leading-relaxed max-w-[52ch]">{project.description}</p>
-                  <p className="mt-5 text-sm text-mist/80 leading-relaxed">
-                    <span className="text-haze">Built with </span>
-                    {project.technologies.join(', ')}
-                  </p>
-                  <div className="mt-8 flex flex-wrap gap-3">
-                    <button
-                      type="button"
-                      onClick={() => handleProjectClick(index)}
-                      className="inline-flex items-center gap-2 rounded-full bg-blush px-5 py-2.5 text-sm font-medium text-night transition-colors hover:bg-[#f7bdd5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
-                    >
-                      <Images size={16} />
-                      View screenshots
-                    </button>
-                    {project.githubLink && (
-                      <a
-                        href={project.githubLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5 text-sm text-mist transition-colors hover:border-blush/60 hover:text-blush focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blush"
-                      >
-                        <Github size={16} />
-                        Code on GitHub
-                      </a>
-                    )}
-                    {project.liveLink && (
-                      <a
-                        href={project.liveLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5 text-sm text-mist transition-colors hover:border-blush/60 hover:text-blush"
-                      >
-                        <ExternalLink size={16} />
-                        Open the app
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+              </div>
+            </article>
+          ))}
         </div>
       </div>
 
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {openList && (
+              <ProjectList
+                kind={openList}
+                personal={projects}
+                onOpenGallery={(i) => setSelectedProject(i)}
+                galleryOpen={selectedProject !== null}
+                onClose={() => setOpenList(null)}
+              />
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
       {typeof document !== 'undefined' &&
         createPortal(
           <AnimatePresence>
