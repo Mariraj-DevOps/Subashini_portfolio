@@ -100,6 +100,7 @@ const Process: React.FC = () => {
         <div>
           <p className="eyebrow">Strategy, engineering and trust</p>
           <h3 className="mt-4 font-serif text-4xl md:text-5xl text-mist leading-[1.1]">How I <span className="accent-serif">lead</span> your project</h3>
+          <div className="crest mt-5" aria-hidden="true"><img src="/brand/candrix-icon-reversed.svg" alt="" /></div>
         </div>
         <p className="text-haze leading-relaxed md:text-lg">
           As founder and CEO I look after the whole of it: the business reasons behind it, the technical design across every layer, and the promises we keep along the way.

@@ -445,7 +445,14 @@ body::-webkit-scrollbar {
   text-transform: uppercase;
   color: #dcc6a3;
 }
-.eyebrow::before { content: ''; width: 34px; height: 1px; background: var(--gold-grad); }
+.eyebrow::before, .eyebrow::after { content: ''; width: 26px; height: 1px; background: var(--gold-grad); }
+
+/* the company crest between two fading gold lines, under each title */
+.crest { display: flex; align-items: center; gap: 14px; max-width: 240px; }
+.crest::before, .crest::after { content: ''; height: 1px; flex: 1; }
+.crest::before { background: linear-gradient(90deg, transparent, rgba(203, 169, 124, 0.75)); }
+.crest::after { background: linear-gradient(90deg, rgba(203, 169, 124, 0.75), transparent); }
+.crest > img { height: 22px; width: auto; flex: none; }
 
 /* a fine gold line with a small diamond in the middle */
 .gold-rule { display: flex; align-items: center; gap: 14px; }

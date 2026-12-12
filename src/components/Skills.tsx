@@ -149,8 +149,9 @@ const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: s
     <div className="md:min-h-screen py-24 md:py-28 relative">
       <div className="max-w-6xl mx-auto px-6 sm:px-8 relative z-10">
         <div ref={titleRef} className="max-w-xl mb-12 md:mb-16">
-          <p className="eyebrow mb-4">02 · Services</p>
+          <p className="eyebrow mb-4">II · Services</p>
           <RevealHeading text="Our *services*" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
+          <div className="crest mt-5" aria-hidden="true"><img src="/brand/candrix-icon-reversed.svg" alt="" /></div>
           <p className="mt-5 text-haze text-base md:text-lg leading-relaxed">
             What Candrix delivers, across four practices. As founder I lead the strategy, the client relationships and the delivery of each one.
           </p>

@@ -350,8 +350,9 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
           {/* CONTENT WITH PURPLE GLASS EFFECTS */}
           <div ref={contentRef} className="space-y-2">
             <div>
-              <p className="eyebrow mb-4">01 · About</p>
+              <p className="eyebrow mb-4">I · About</p>
               <RevealHeading text="About *me*" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
+              <div className="crest mt-5" aria-hidden="true"><img src="/brand/candrix-icon-reversed.svg" alt="" /></div>
             </div>
 
             <p className="pt-4 text-mist/90 text-lg leading-relaxed max-w-[56ch] [text-shadow:0_1px_12px_#0C0717]">

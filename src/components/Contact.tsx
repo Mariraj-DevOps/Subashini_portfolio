@@ -100,8 +100,9 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
         <div className="grid lg:grid-cols-12 gap-16 lg:gap-20">
           {/* left: say hello */}
           <div ref={titleRef} className="lg:col-span-6">
-            <p className="eyebrow mb-4">04 · Contact</p>
+            <p className="eyebrow mb-4">IV · Contact</p>
             <RevealHeading text="Let's work *together*" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
+            <div className="crest mt-5" aria-hidden="true"><img src="/brand/candrix-icon-reversed.svg" alt="" /></div>
             <p className="mt-5 max-w-md text-haze text-base md:text-lg leading-relaxed">
               Planning a boardroom, a building or a piece of software? Tell me about it and I will get back to you myself.
             </p>

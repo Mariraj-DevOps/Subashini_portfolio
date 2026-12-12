@@ -570,8 +570,9 @@ const Projects: React.FC<{ currentSection: string }> = () => {
     <div ref={projectsRef} id="projects" className="md:min-h-screen py-24 md:py-28">
       <div className="max-w-6xl mx-auto px-6 sm:px-8">
         <div ref={titleRef} className="max-w-xl mb-14 md:mb-20">
-          <p className="eyebrow mb-4">03 · Projects</p>
+          <p className="eyebrow mb-4">III · Projects</p>
           <RevealHeading text="Selected *projects*" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
+          <div className="crest mt-5" aria-hidden="true"><img src="/brand/candrix-icon-reversed.svg" alt="" /></div>
           <p className="mt-5 text-haze text-base md:text-lg leading-relaxed">
             Client work we deliver at Candrix, and the apps I build on my own. Open a stack to see every project.
           </p>
