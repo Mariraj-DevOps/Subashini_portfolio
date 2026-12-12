@@ -1093,6 +1093,8 @@ export default function Buddy({ who = 'mari', messages }) {
       if (st.mode === 'walk' || st.mode === 'run' || st.mode === 'act' || st.mode === 'stepOut') return
       e.preventDefault()
       el.setPointerCapture(e.pointerId)
+      // the page must not scroll while the helper is held (the site's smooth scroll listens on the whole page)
+      window.dispatchEvent(new CustomEvent('scroll-lock', { detail: true }))
       down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false }
       st.pointer = { x: e.clientX, y: e.clientY }
     }
@@ -1122,6 +1124,7 @@ export default function Buddy({ who = 'mari', messages }) {
       if (!down) return
       const wasDrag = down.moved
       down = null
+      window.dispatchEvent(new CustomEvent('scroll-lock', { detail: false }))
       document.body.classList.remove('buddy-dragging')
       if (wasDrag) {
         const vw = viewW()
@@ -1148,12 +1151,19 @@ export default function Buddy({ who = 'mari', messages }) {
         st.emotionT = 0
       }
     }
+    // touches on the helper stay with the helper: they never reach a page-wide smooth-scroll listener
+    const keepTouch = (e) => {
+      e.stopPropagation()
+      if (e.type === 'touchmove' && e.cancelable) e.preventDefault()
+    }
     const onEnter = () => (st.hovered = true)
     const onLeave = () => (st.hovered = false)
     el.addEventListener('pointerdown', onDown)
     el.addEventListener('pointermove', onMove)
     el.addEventListener('pointerup', onUp)
     el.addEventListener('pointercancel', onUp)
+    el.addEventListener('touchstart', keepTouch, { passive: false })
+    el.addEventListener('touchmove', keepTouch, { passive: false })
     el.addEventListener('pointerenter', onEnter)
     el.addEventListener('pointerleave', onLeave)
     return () => {
@@ -1161,6 +1171,8 @@ export default function Buddy({ who = 'mari', messages }) {
       el.removeEventListener('pointermove', onMove)
       el.removeEventListener('pointerup', onUp)
       el.removeEventListener('pointercancel', onUp)
+      el.removeEventListener('touchstart', keepTouch)
+      el.removeEventListener('touchmove', keepTouch)
       el.removeEventListener('pointerenter', onEnter)
       el.removeEventListener('pointerleave', onLeave)
     }
