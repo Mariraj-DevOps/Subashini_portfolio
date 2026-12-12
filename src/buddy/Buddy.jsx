@@ -7,6 +7,10 @@
 //   Let go and it runs back to the nearest edge, hides, and comes out again to stand there.
 //   Let go in the middle of the screen and it sits down, stands up and asks whether you want to visit the company.
 //   Let go on or near a photo and it jumps onto the shoulder and sits there for a while, legs swinging.
+//   Spin it round (or shake it) while holding it: stars circle its head, and when you let go it plops
+//   down, sits there dizzy for a moment, then walks it off.
+// - It can be caught in the middle of a ride (or a fall): grab it off the rocket / plane, and wherever you
+//   let go it sits down dizzy, stars round the head.
 // - A scroll that starts after a pause of 2 seconds or more gets an action: mostly a ride (Candy on a rocket,
 //   Mari on a paper plane), sometimes a run across the screen, now and then (going down) a fall that ends
 //   dizzy with stars round the head. Scrolling again soon after only gets a casual glance up or down.
@@ -48,6 +52,16 @@ const lerp = THREE.MathUtils.lerp
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
 const pick = (list) => list[Math.floor(Math.random() * list.length)]
 const REDUCED = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// sitting on the floor, the head rolling round (dizzy): legs and seat from sitPose, head and chest from dizzyPose
+const DIZZY_KEYS = /^(head|chest)\.|^sway$/
+const sitDizzyPose = (t) => {
+  const o = sitPose(1 + t)
+  for (const k of Object.keys(o)) if (DIZZY_KEYS.test(k)) delete o[k]
+  const d = dizzyPose(t)
+  for (const k of Object.keys(d)) if (DIZZY_KEYS.test(k)) o[k] = d[k]
+  return o
+}
 
 const COMPANY_URL = 'https://candrix-pvt-ltd.onrender.com/'
 // what each character rides on a long scroll, and how it sits on it (one is picked each time)
@@ -587,17 +601,20 @@ export default function Buddy({ who = 'mari', messages }) {
       say('')
     }
     // a picture marked with where to sit, on or near the point where it was let go
-    const photoAt = (x, y) => {
+    // (checked at the hand and at the feet: anywhere over the photo, or close to it, counts)
+    const photoAt = (points) => {
       const vh = window.innerHeight
-      const pad = 0.9 * st.size.ppu
       let best = null
       let bestD = Infinity
       for (const el of document.querySelectorAll('[data-buddy-perch]')) {
         if (el.closest('.buddy')) continue
-        const cs = getComputedStyle(el)
-        if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.5) continue
+        if (getComputedStyle(el).visibility === 'hidden') continue
         const r = el.getBoundingClientRect()
-        if (!r.width || x < r.left - pad || x > r.right + pad || y < r.top - pad || y > r.bottom + pad) continue
+        if (!r.width) continue
+        const pad = Math.max(1.6 * st.size.ppu, 0.18 * Math.min(r.width, r.height))
+        const near = points.filter(([x, y]) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad)
+        if (!near.length) continue
+        const [x, y] = near[0]
         const [fx, fy] = el.getAttribute('data-buddy-perch').split(',').map(Number)
         const p = { el, fx, fy, text: false }
         const spot = perchSpot(p)
@@ -666,7 +683,7 @@ export default function Buddy({ who = 'mari', messages }) {
     const onNav = (e) => {
       const el = document.getElementById(e.detail)
       if (!el || REDUCED) return
-      if (st.mode === 'drag' || st.mode === 'sit' || st.mode === 'ask') return
+      if (st.mode === 'drag' || st.mode === 'sit' || st.mode === 'sitDizzy' || st.mode === 'ask') return
       const vh = window.innerHeight
       const dy = el.getBoundingClientRect().top
       st.navUntil = performance.now() + 1800
@@ -719,7 +736,7 @@ export default function Buddy({ who = 'mari', messages }) {
             const p = findPerch()
             if (p) startPerch(p)
           }
-        } else if (st.mode === 'perch' || st.mode === 'drag' || st.mode === 'sit' || st.mode === 'ask') st.stopHandled = true
+        } else if (st.mode === 'perch' || st.mode === 'drag' || st.mode === 'sit' || st.mode === 'sitDizzy' || st.mode === 'ask') st.stopHandled = true
         // still busy (a ride, a run, walking back, dizzy): wait for it to finish, but not for ever
         else if (now - st.lastScrollAt > 9000) st.stopHandled = true
       }
@@ -856,10 +873,28 @@ export default function Buddy({ who = 'mari', messages }) {
         st.x = p.x - W / 2
         st.y = p.y - st.grabPx
         st.yaw = damp(st.yaw, clamp(-st.fvx / 900, -0.5, 0.5), 6, dt)
+        // spun round (or shaken): the turning of the hand adds up, and slowly wears off
+        st.spin = (st.spin || 0) * Math.exp(-dt / 2.5)
+        if (st.spin > 3 * Math.PI && !st.spun) {
+          st.spun = true
+          say(pick(messages.dizzy || ['Ouch… so dizzy! 😵‍💫']))
+        }
+        st.dizzy = !!st.spun
       } else if (st.mode === 'land') {
         // let go: drop onto the feet, then run back to the nearest edge, hide, and come out again
         st.swing = 0
         if (st.t > 0.5) goHome(4.4, pick(messages.bye), 'stand')
+      } else if (st.mode === 'sitDizzy') {
+        // caught off a ride, or spun round: plop down, sit there dizzy with stars, then walk it off
+        st.swing = 0
+        st.angle = 0
+        if (st.t < 0.9) target = sitPose(st.t)
+        else target = sitDizzyPose(st.t - 0.9)
+        st.dizzy = st.t > 0.5 && st.t < 3.6
+        if (st.t > 3.9) {
+          st.dizzy = false
+          goHome(2.6, pick(messages.bye), 'stand')
+        }
       } else if (st.mode === 'sit') {
         // dropped in the middle of the screen: plop down flat, then stand up and ask
         st.swing = 0
@@ -1031,7 +1066,7 @@ export default function Buddy({ who = 'mari', messages }) {
       // standing and walking stay upright; peeking leans round the edge; actions set their own angle
       if (!hanging && st.mode !== 'act') st.angle = damp(st.angle, -inward * PEEK_LEAN * lean, 8, dt)
       const peeking = st.mode === 'peek' || st.mode === 'hidden'
-      const facingUs = st.mode === 'sit' || st.mode === 'ask'
+      const facingUs = st.mode === 'sit' || st.mode === 'sitDizzy' || st.mode === 'ask'
       if (wantYaw === null) {
         wantYaw = walking
           ? st.moveDir * 1.25
@@ -1093,7 +1128,15 @@ export default function Buddy({ who = 'mari', messages }) {
             hs.left = `${W / 2 - 0.32 * ppu}px`
             hs.height = `${MODEL_HEIGHT * ppu}px`
           }
-          const busy = st.mode === 'walk' || st.mode === 'run' || st.mode === 'act' || st.mode === 'stepOut'
+          const catchable = st.mode === 'act' && (st.act?.kind === 'ride' || st.act?.kind === 'fall')
+          if (catchable) {
+            // flying past: a big target round the rider (and its rocket / plane), raised with it, easy to grab
+            hs.top = `${H - (MODEL_HEIGHT + st.elev + 0.25) * ppu}px`
+            hs.left = `${W / 2 - 0.8 * ppu}px`
+            hs.width = `${1.6 * ppu}px`
+            hs.height = `${(MODEL_HEIGHT + 0.5) * ppu}px`
+          } else hs.width = `${0.64 * ppu}px`
+          const busy = st.mode === 'walk' || st.mode === 'run' || st.mode === 'stepOut' || (st.mode === 'act' && !catchable)
           hs.pointerEvents = visible && !busy ? 'auto' : 'none'
         }
         // while peeking the head is well inside the edge: keep the bubble over it, on screen
@@ -1106,6 +1149,8 @@ export default function Buddy({ who = 'mari', messages }) {
         if (starsEl.current) {
           const on = st.dizzy && visible
           if (starsEl.current.style.display !== (on ? 'block' : 'none')) starsEl.current.style.display = on ? 'block' : 'none'
+          // round the head wherever it is: lower while sitting on the floor
+          if (on) starsEl.current.style.transform = `translateY(${(-(st.pose.lift || 0) * MODEL_HEIGHT * ppu).toFixed(1)}px)`
         }
         if (visible && st.invalidate) st.invalidate()
       }
@@ -1129,35 +1174,66 @@ export default function Buddy({ who = 'mari', messages }) {
     const onDown = (e) => {
       st.lastActivity = performance.now()
       st.idleStood = false
-      if (st.mode === 'walk' || st.mode === 'run' || st.mode === 'act' || st.mode === 'stepOut') return
+      // a ride or a fall can be caught; any other action is let finish
+      const catching = st.mode === 'act' && (st.act?.kind === 'ride' || st.act?.kind === 'fall')
+      if (st.mode === 'walk' || st.mode === 'run' || st.mode === 'stepOut' || (st.mode === 'act' && !catching)) return
       e.preventDefault()
       el.setPointerCapture(e.pointerId)
       // the page must not scroll while the helper is held (the site's smooth scroll listens on the whole page)
       window.dispatchEvent(new CustomEvent('scroll-lock', { detail: true }))
       down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false }
       st.pointer = { x: e.clientX, y: e.clientY }
+      st.spin = 0
+      st.spun = false
+      st.caught = false
+      st.lastHeading = null
+      // caught in mid-air: taken straight off the ride, into the hand
+      if (catching) {
+        st.caught = true
+        st.act = null
+        st.rideOn = false
+        st.elev = 0
+        startDrag()
+        down.moved = true
+        setBubble({ text: pick(messages.caught || messages.drag), side: st.side, high: true })
+      }
+    }
+    const startDrag = () => {
+      // picked up by the back of the shirt
+      st.mode = 'drag'
+      st.perch = null
+      st.lastPx = undefined
+      st.fvx = 0
+      st.prevVx = 0
+      st.t = 0
+      st.swing = 0
+      st.angle = 0
+      st.out = 1
+      st.grabPx = Math.round(st.size.H * 0.26)
+      st.said = '__drag'
+      setAsking(false)
+      document.body.classList.add('buddy-dragging')
     }
     const onMove = (e) => {
       if (!down) return
+      // how much the hand turns while it moves: round and round (or back and forth) makes it dizzy
+      const mx = e.clientX - st.pointer.x
+      const my = e.clientY - st.pointer.y
+      if (Math.hypot(mx, my) > 4) {
+        const h = Math.atan2(my, mx)
+        if (st.lastHeading !== null && st.mode === 'drag') {
+          let d = h - st.lastHeading
+          d = Math.atan2(Math.sin(d), Math.cos(d))
+          st.spin = (st.spin || 0) + Math.abs(d)
+        }
+        st.lastHeading = h
+      }
       st.pointer.x = e.clientX
       st.pointer.y = e.clientY
       if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) {
         down.moved = true
-        // picked up by the back of the shirt
-        st.mode = 'drag'
-        st.perch = null
-        st.lastPx = undefined
-        st.fvx = 0
-        st.prevVx = 0
-        st.t = 0
-        st.swing = 0
-        st.angle = 0
-        st.out = 1
-        st.grabPx = Math.round(st.size.H * 0.26)
-        st.said = '__drag'
+        startDrag()
         setBubble({ text: pick(messages.drag), side: st.side, high: true })
-        setAsking(false)
-        document.body.classList.add('buddy-dragging')
       }
     }
     const onUp = () => {
@@ -1173,8 +1249,19 @@ export default function Buddy({ who = 'mari', messages }) {
         st.x = clamp(st.x, -st.size.W * 0.3, vw - st.size.W * 0.7)
         setBubble({ text: '', side: st.side, high: false })
         st.said = ''
+        // caught off a ride, or spun round: wherever it is let go, it sits down dizzy
+        if (st.caught || st.spun) {
+          st.caught = false
+          st.spun = false
+          st.mode = 'sitDizzy'
+          st.t = 0
+          st.dizzy = false
+          st.said = '__dizzy'
+          setBubble({ text: pick(messages.dizzy || ['Ouch… so dizzy! 😵‍💫']), side: st.side, high: false })
+          return
+        }
         // let go on or near a photo: jump onto the shoulder and sit there
-        const photo = REDUCED ? null : st.photoAt(st.x + st.size.W / 2, st.y + st.size.H * 0.8)
+        const photo = REDUCED ? null : st.photoAt([[st.pointer.x, st.pointer.y], [st.x + st.size.W / 2, st.y + st.size.H * 0.8]])
         if (photo) {
           st.startPerch(photo, true)
           return
