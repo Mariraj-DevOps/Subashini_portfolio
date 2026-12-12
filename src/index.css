@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=Montserrat:wght@300;400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;500;600&display=swap');
 
 @tailwind base;
@@ -42,7 +42,7 @@ html.lenis {
 }
 
 body {
-  font-family: 'Montserrat', sans-serif;
+  font-family: 'DM Sans', system-ui, sans-serif;
   color: #fffffe;
   /* Off-white text */
   background: radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%);
@@ -272,42 +272,26 @@ body::-webkit-scrollbar {
   .blur-reveal.is-in { filter: none; transform: none; }
 }
 
-/* ---------------------------------------------------------------- skills: constellations */
-.star-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 9999px;
-  flex: none;
-  background: #E8C98E;
-  box-shadow: 0 0 0 3px rgba(232, 201, 142, 0.12), 0 0 10px rgba(232, 201, 142, 0.55);
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s, box-shadow 0.3s;
+/* ---------------------------------------------------------------- services: panels that open wide */
+.svc-panel {
+  flex-basis: 0;
+  transition: flex-grow 0.75s cubic-bezier(0.65, 0, 0.35, 1), border-color 0.5s, background 0.5s;
 }
-.constellation-star.is-hot .star-dot {
-  transform: scale(1.7);
-  background: #F4A6C6;
-  box-shadow: 0 0 0 4px rgba(244, 166, 198, 0.16), 0 0 16px rgba(244, 166, 198, 0.85);
-}
-.constellation-star:focus-visible {
-  outline: 2px solid #F4A6C6;
-  outline-offset: 6px;
-  border-radius: 6px;
-}
-.constellation-line {
-  stroke: #B8A4F4;
-  stroke-width: 1;
-  stroke-opacity: 0.38;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 0.9s cubic-bezier(0.65, 0, 0.35, 1), stroke 0.3s, stroke-opacity 0.3s;
-}
-.constellation.is-drawn .constellation-line { stroke-dashoffset: 0; }
-.constellation-line.is-lit {
-  stroke: #F4A6C6;
-  stroke-opacity: 0.95;
-  transition-delay: 0ms !important;
-}
+.svc-num { font-size: 220px; transition: color 0.5s; }
+.svc-side { writing-mode: vertical-rl; transform: rotate(180deg); }
+.svc-closed { transition: opacity 0.35s ease 0.25s; }
+.svc-open { opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0s linear 0.3s; min-width: 460px; }
+.svc-panel.is-open .svc-closed { opacity: 0; transition-delay: 0s; transition-duration: 0.2s; }
+.svc-panel.is-open .svc-open { opacity: 1; visibility: visible; transition: opacity 0.5s ease 0.3s, visibility 0s; }
+.svc-panel:not(.is-open):hover { border-color: rgba(255, 255, 255, 0.18) !important; }
+.svc-row { opacity: 0; transform: translateY(8px); transition: opacity 0.45s ease, transform 0.45s ease; }
+.is-open .svc-row { opacity: 1; transform: none; }
+.svc-timer { width: 0; animation-name: svc-timer; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes svc-timer { to { width: 100%; } }
+.svc-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.5s cubic-bezier(0.65, 0, 0.35, 1); }
+.svc-fold.is-open { grid-template-rows: 1fr; }
 @media (prefers-reduced-motion: reduce) {
-  .constellation-line { stroke-dashoffset: 0; transition: none; }
+  .svc-panel, .svc-fold, .svc-row, .svc-open, .svc-closed { transition: none !important; }
 }
 
 /* ---------------------------------------------------------------- projects: screenshots fanned like prints
@@ -370,19 +354,6 @@ body::-webkit-scrollbar {
 }
 .is-in .word-mask > span { transform: none; }
 
-/* ---------------------------------------------------------------- skills: stars appear one by one with their names */
-.constellation .star-dot { transform: scale(0); }
-.constellation .constellation-star > span:last-child { opacity: 0; transition: opacity 0.5s ease, color 0.3s; }
-.constellation.is-drawn .star-dot {
-  transform: scale(1);
-  transition-delay: calc(var(--i) * 70ms + 80ms);
-}
-.constellation.is-drawn .constellation-star > span:last-child {
-  opacity: 1;
-  transition-delay: calc(var(--i) * 70ms + 160ms), 0ms;
-}
-.constellation.is-drawn .constellation-star.is-hot .star-dot { transform: scale(1.7); transition-delay: 0ms; }
-
 /* ---------------------------------------------------------------- contact: the underline under the email draws in */
 .draw-underline {
   background-image: linear-gradient(#F4A6C6, #F4A6C6);
@@ -395,7 +366,7 @@ body::-webkit-scrollbar {
 .draw-underline:hover { background-size: 100% 2px; transition-delay: 0s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .word-mask > span, .constellation .star-dot, .constellation .constellation-star > span:last-child { transform: none; opacity: 1; transition: none; }
+  .word-mask > span { transform: none; opacity: 1; transition: none; }
   .draw-underline { background-size: 100% 1px; transition: none; }
 }
 

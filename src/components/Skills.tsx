@@ -1,168 +1,275 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Speaker, Presentation, Users, Video, AudioLines, Network,
+  Box, Layers, Activity, Gauge, Wrench, HardHat,
+  Code2, Globe, Smartphone, Database, PenTool, Palette,
+  Server, Cable, Cloud, Wifi, Lightbulb, LifeBuoy,
+  type LucideIcon,
+} from 'lucide-react';
 import RevealHeading from './RevealHeading';
 import { useBlurReveal } from '../hooks/useBlurReveal';
 
 /**
- * Skills as constellations: every skill is a star, joined to its nearest neighbour by a fine line.
- * The labels stay ordinary, readable text that wraps with the screen; the lines are measured from
- * where the stars actually land, so the drawing fits any width.
+ * Services as four tall panels side by side. The open one is wide and lists its services; the
+ * others stay narrow with their number and name standing on their side. They take turns on their
+ * own while the section is on screen, until the visitor points at or taps one.
+ * On phones the panels stack, and the open one unfolds under its name.
  */
 
-interface Group {
+interface Practice {
   title: string;
+  short: string; // the name on a closed panel
   note: string;
-  skills: string[];
+  accent: string; // r, g, b
+  icon: LucideIcon;
+  services: [LucideIcon, string][];
 }
 
-const groups: Group[] = [
+const practices: Practice[] = [
   {
     title: 'Smart spaces and AV',
-    note: 'Rooms that work the same in person and on a hybrid call',
-    skills: ['AV integration', 'Smart boardrooms', 'Conference halls', 'Video conferencing', 'DSP tuning & acoustics', 'AV over IP'],
+    short: 'Smart spaces & AV',
+    note: 'Rooms that work the same in person and on a hybrid call.',
+    accent: '244, 166, 198', // blush
+    icon: Presentation,
+    services: [
+      [Speaker, 'AV integration'],
+      [Presentation, 'Smart boardrooms'],
+      [Users, 'Conference halls'],
+      [Video, 'Video conferencing'],
+      [AudioLines, 'DSP tuning & acoustics'],
+      [Network, 'AV over IP'],
+    ],
   },
   {
     title: 'Digital twins and smart buildings',
-    note: 'A live 3D model of a building, connected to its sensors',
-    skills: ['Digital twins', '3D visualisation & BIM', 'IoT monitoring', 'Energy & space analytics', 'Asset maintenance', 'Construction progress in 3D'],
+    short: 'Digital twins',
+    note: 'A live 3D model of a building, connected to its sensors.',
+    accent: '232, 201, 142', // star gold
+    icon: Box,
+    services: [
+      [Box, 'Digital twins'],
+      [Layers, '3D visualisation & BIM'],
+      [Activity, 'IoT monitoring'],
+      [Gauge, 'Energy & space analytics'],
+      [Wrench, 'Asset maintenance'],
+      [HardHat, 'Construction progress in 3D'],
+    ],
   },
   {
     title: 'Software and products',
-    note: 'Platforms built around how a team actually works',
-    skills: ['Custom software', 'Websites', 'Mobile apps', 'ERP systems', 'UI/UX design', 'Brand identity'],
+    short: 'Software',
+    note: 'Platforms built around how a team actually works.',
+    accent: '201, 184, 240', // lavender
+    icon: Code2,
+    services: [
+      [Code2, 'Custom software'],
+      [Globe, 'Websites'],
+      [Smartphone, 'Mobile apps'],
+      [Database, 'ERP systems'],
+      [PenTool, 'UI/UX design'],
+      [Palette, 'Brand identity'],
+    ],
   },
   {
     title: 'Infrastructure and consulting',
-    note: 'The networks and cloud underneath everything',
-    skills: ['Network infrastructure', 'IT integration', 'Cloud & DevOps', 'Cabling & Wi-Fi', 'Technical consulting', 'Maintenance & support'],
+    short: 'Infrastructure',
+    note: 'The networks and cloud underneath everything.',
+    accent: '237, 231, 244', // mist
+    icon: Server,
+    services: [
+      [Network, 'Network infrastructure'],
+      [Cable, 'IT integration'],
+      [Cloud, 'Cloud & DevOps'],
+      [Wifi, 'Cabling & Wi-Fi'],
+      [Lightbulb, 'Technical consulting'],
+      [LifeBuoy, 'Maintenance & support'],
+    ],
   },
 ];
 
-// a gentle up-and-down so the stars do not sit on ruler-straight lines
-const LIFT = [0, -7, 5, -3, 8, -6, 3, -8, 6];
+const TURN = 6500; // ms each panel stays open while they take turns
+const num = (i: number) => String(i + 1).padStart(2, '0');
+const panelBg = (p: Practice, open: boolean) =>
+  `radial-gradient(120% 70% at 100% 0%, rgba(${p.accent}, ${open ? 0.16 : 0.07}), transparent 60%), linear-gradient(180deg, rgba(26,17,40,0.88), rgba(12,7,23,0.92))`;
 
-type Pt = { x: number; y: number };
-
-const Constellation: React.FC<{ skills: string[] }> = ({ skills }) => {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const [pts, setPts] = useState<Pt[]>([]);
-  const [hot, setHot] = useState(-1);
-
-  // where each star sits, measured after layout (and again whenever the width changes)
-  useLayoutEffect(() => {
-    const wrap = wrapRef.current;
-    if (!wrap) return;
-    let raf = 0;
-    const measure = () => {
-      raf = 0;
-      const box = wrap.getBoundingClientRect();
-      const stars = Array.from(wrap.querySelectorAll<HTMLElement>('[data-star]'));
-      setPts(
-        stars.map((s) => {
-          const r = s.getBoundingClientRect();
-          return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top };
-        })
-      );
-    };
-    measure();
-    const ro = new ResizeObserver(() => {
-      if (!raf) raf = requestAnimationFrame(measure);
-    });
-    ro.observe(wrap);
-    document.fonts?.ready.then(measure).catch(() => undefined);
-    return () => {
-      ro.disconnect();
-      cancelAnimationFrame(raf);
-    };
-  }, [skills]);
-
-  // each star joins the nearest star placed before it: a small tree, no long lines across the group
-  const links: [number, number][] = [];
-  for (let i = 1; i < pts.length; i++) {
-    let best = 0;
-    let bestD = Infinity;
-    for (let j = 0; j < i; j++) {
-      const d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
-      if (d < bestD) {
-        bestD = d;
-        best = j;
-      }
-    }
-    links.push([best, i]);
-  }
-
-  return (
-    <div ref={wrapRef} className="constellation relative">
-      <svg className="absolute inset-0 w-full h-full pointer-events-none overflow-visible" aria-hidden="true">
-        {links.map(([a, b], k) => {
-          const lit = hot === a || hot === b;
-          return (
-            <line
-              key={`${a}-${b}`}
-              x1={pts[a].x}
-              y1={pts[a].y}
-              x2={pts[b].x}
-              y2={pts[b].y}
-              pathLength={1}
-              className={`constellation-line ${lit ? 'is-lit' : ''}`}
-              style={{ transitionDelay: `${150 + k * 90}ms` }}
-            />
-          );
-        })}
-      </svg>
-      <ul className="relative flex flex-wrap gap-x-8 gap-y-6 sm:gap-x-10">
-        {skills.map((skill, i) => (
-          <li
-            key={skill}
-            tabIndex={0}
-            className={`constellation-star group/star flex items-center gap-2.5 outline-none ${hot === i ? 'is-hot' : ''}`}
-            style={{ transform: `translateY(${LIFT[i % LIFT.length]}px)`, '--i': i } as React.CSSProperties}
-            onMouseEnter={() => setHot(i)}
-            onMouseLeave={() => setHot(-1)}
-            onFocus={() => setHot(i)}
-            onBlur={() => setHot(-1)}
-          >
-            <span data-star className="star-dot" aria-hidden="true" />
-            <span className="relative text-[15px] text-mist/85 [text-shadow:0_0_4px_#0C0717,0_0_10px_#0C0717,0_0_2px_#0C0717] transition-colors duration-300 group-hover/star:text-white group-focus/star:text-white">
-              {skill}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-};
+const ServiceList: React.FC<{ p: Practice; open: boolean }> = ({ p, open }) => (
+  <ul className="grid sm:grid-cols-2 gap-x-6">
+    {p.services.map(([Icon, label], k) => (
+      <li
+        key={label}
+        className="svc-row flex items-center gap-3 py-3 border-b border-white/[0.07] text-[15px] text-mist"
+        style={{ transitionDelay: open ? `${220 + k * 55}ms` : '0ms' }}
+      >
+        <span
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+          style={{ background: `rgba(${p.accent}, 0.12)`, color: `rgb(${p.accent})` }}
+        >
+          <Icon size={15} strokeWidth={1.8} />
+        </span>
+        {label}
+      </li>
+    ))}
+  </ul>
+);
 
 const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: string) => void; locomotiveScroll?: any }> = () => {
   const titleRef = useRef<HTMLDivElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
+  const panelsRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(0);
+  const [auto, setAuto] = useState(true); // taking turns, until the visitor chooses
+  const [inView, setInView] = useState(false);
 
-  // blur in as each part arrives; the first time a group arrives, its lines draw themselves
-  useBlurReveal(
-    () => [titleRef.current, ...(gridRef.current ? Array.from(gridRef.current.children) : [])],
-    (el) => el.querySelector('.constellation')?.classList.add('is-drawn')
-  );
+  useBlurReveal(() => [titleRef.current, panelsRef.current]);
+
+  // take turns only while the panels are on screen
+  useEffect(() => {
+    const el = panelsRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // phones: only when tapped (an opening card would move the page while someone reads)
+  const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
+  const turning = auto && inView && !reduced && wide;
+  useEffect(() => {
+    if (!turning) return;
+    const t = setTimeout(() => setOpen((o) => (o + 1) % practices.length), TURN);
+    return () => clearTimeout(t);
+  }, [turning, open]);
+
+  const choose = (i: number) => {
+    setAuto(false);
+    setOpen(i);
+  };
 
   return (
     <div className="md:min-h-screen py-24 md:py-28 relative">
       <div className="max-w-6xl mx-auto px-6 sm:px-8 relative z-10">
-        <div ref={titleRef} className="max-w-xl mb-16 md:mb-20">
+        <div ref={titleRef} className="max-w-xl mb-12 md:mb-16">
           <RevealHeading text="Services" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
           <p className="mt-5 text-haze text-base md:text-lg leading-relaxed">
             What Candrix delivers, across four practices. As founder I lead the strategy, the client relationships and the delivery of each one.
           </p>
         </div>
 
-        <div ref={gridRef} className="grid md:grid-cols-2 gap-x-16 lg:gap-x-24 gap-y-16 md:gap-y-20">
-          {groups.map((g) => (
-            <section key={g.title} aria-label={g.title}>
-              <h3 className="font-serif text-2xl md:text-[28px] text-mist">{g.title}</h3>
-              <p className="mt-1.5 mb-8 text-sm text-haze">{g.note}</p>
-              <Constellation skills={g.skills} />
-            </section>
-          ))}
+        <div ref={panelsRef}>
+          {/* wide screens: panels side by side */}
+          <div className="hidden md:flex gap-3 h-[500px]">
+            {practices.map((p, i) => {
+              const isOpen = open === i;
+              const Icon = p.icon;
+              return (
+                <div
+                  key={p.title}
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={isOpen}
+                  aria-label={p.title}
+                  onMouseEnter={() => choose(i)}
+                  onFocus={() => choose(i)}
+                  onClick={() => choose(i)}
+                  className={`svc-panel relative min-w-0 overflow-hidden rounded-[28px] border cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-blush/60 ${isOpen ? 'is-open' : ''}`}
+                  style={{
+                    flexGrow: isOpen ? 5 : 1,
+                    borderColor: isOpen ? `rgba(${p.accent}, 0.32)` : 'rgba(255,255,255,0.08)',
+                    background: panelBg(p, isOpen),
+                  }}
+                >
+                  {/* the big number in the corner */}
+                  <span
+                    className="svc-num pointer-events-none absolute -right-2 -bottom-10 font-serif leading-none select-none"
+                    style={{ color: `rgba(${p.accent}, ${isOpen ? 0.09 : 0.06})` }}
+                    aria-hidden="true"
+                  >
+                    {num(i)}
+                  </span>
+
+                  {/* closed: icon on top, the name standing on its side, number below */}
+                  <div className="svc-closed absolute inset-0 flex flex-col items-center justify-between py-7">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10" style={{ color: `rgb(${p.accent})` }}>
+                      <Icon size={17} strokeWidth={1.7} />
+                    </span>
+                    <span className="svc-side font-serif text-2xl text-mist whitespace-nowrap">{p.short}</span>
+                    <span className="text-xs tracking-[0.25em]" style={{ color: `rgb(${p.accent})` }}>{num(i)}</span>
+                  </div>
+
+                  {/* open: the whole practice */}
+                  <div className="svc-open absolute inset-0 flex flex-col p-9 lg:p-10">
+                    <div className="flex items-center gap-4">
+                      <span
+                        className="flex h-12 w-12 items-center justify-center rounded-2xl"
+                        style={{ background: `rgba(${p.accent}, 0.14)`, color: `rgb(${p.accent})` }}
+                      >
+                        <Icon size={22} strokeWidth={1.6} />
+                      </span>
+                      <span className="text-xs tracking-[0.25em] text-haze">{num(i)} / {num(practices.length - 1)}</span>
+                    </div>
+                    <h3 className="mt-6 font-serif text-3xl lg:text-4xl text-mist leading-tight">{p.title}</h3>
+                    <p className="mt-2 text-haze">{p.note}</p>
+                    <div className="mt-auto">
+                      <ServiceList p={p} open={isOpen} />
+                    </div>
+                    {/* how long until the next one opens on its own */}
+                    {turning && isOpen && (
+                      <span className="absolute left-9 right-9 bottom-4 h-px bg-white/10 overflow-hidden" aria-hidden="true">
+                        <span key={open} className="svc-timer block h-full" style={{ background: `rgb(${p.accent})`, animationDuration: `${TURN}ms` }} />
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* phones: stacked, the open one unfolds */}
+          <div className="md:hidden space-y-3">
+            {practices.map((p, i) => {
+              const isOpen = open === i;
+              const Icon = p.icon;
+              return (
+                <div
+                  key={p.title}
+                  className="relative overflow-hidden rounded-3xl border transition-colors duration-500"
+                  style={{
+                    borderColor: isOpen ? `rgba(${p.accent}, 0.32)` : 'rgba(255,255,255,0.08)',
+                    background: panelBg(p, isOpen),
+                  }}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => choose(i)}
+                    className="flex w-full items-center gap-4 p-5 text-left"
+                  >
+                    <span
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+                      style={{ background: `rgba(${p.accent}, 0.14)`, color: `rgb(${p.accent})` }}
+                    >
+                      <Icon size={19} strokeWidth={1.6} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[11px] tracking-[0.25em]" style={{ color: `rgb(${p.accent})` }}>{num(i)}</span>
+                      <span className="block font-serif text-xl text-mist leading-snug">{p.title}</span>
+                    </span>
+                  </button>
+                  <div className={`svc-fold ${isOpen ? 'is-open' : ''}`}>
+                    <div className="overflow-hidden">
+                      <div className="px-5 pb-5">
+                        <p className="text-haze text-sm mb-2">{p.note}</p>
+                        <ServiceList p={p} open={isOpen} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
-        <p className="mt-20 md:mt-24 max-w-3xl text-sm text-haze leading-relaxed border-t border-white/10 pt-6">
+        <p className="mt-16 md:mt-20 max-w-3xl text-sm text-haze leading-relaxed border-t border-white/10 pt-6">
           <span className="text-star">Hands-on with </span>
           React, Node.js, PostgreSQL, Python, Power BI and Tableau. I still write code and read the data on our own projects.
         </p>

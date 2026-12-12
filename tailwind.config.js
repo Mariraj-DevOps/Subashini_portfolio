@@ -9,8 +9,8 @@ export default {
         blush: '#F4A6C6',
         lilac: '#B8A4F4',
         star: '#E8C98E',
-        mist: '#EDE7F4',
-        haze: '#A89DBB',
+        mist: '#F6F2FA', // main text (brighter)
+        haze: '#C9BFDA', // secondary text (brighter)
       },
      fontFamily: {
         anta: ['"Anta"', 'sans-serif'],
