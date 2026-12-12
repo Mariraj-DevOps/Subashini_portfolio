@@ -213,8 +213,6 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
   const textRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
   const [imageLoaded, setImageLoaded] = useState(false);
-  const animationRef = useRef<gsap.core.Timeline | null>(null);
-  const previousSection = useRef<string | null>(null);
   const imageContainerRef = useRef<HTMLDivElement>(null);
 
   // Initialize animation states
@@ -286,73 +284,21 @@ const Hero: React.FC<{ currentSection: string; setCurrentSection?: (section: str
     };
   }, [imageLoaded]);
 
-  // Animation effects
+  // Entrance: the text and buttons come in once; the portrait block shows as soon as its dots are ready.
+  // Nothing here hides them again on leaving the section, so the picture can never get stuck invisible.
   useEffect(() => {
-    if (animationRef.current) {
-      animationRef.current.kill();
-    }
-
     const buttons = ctaRef.current ? Array.from(ctaRef.current.querySelectorAll('button')) : [];
+    const tl = gsap.timeline({ defaults: { ease: "back.out(1.7)", duration: 0.8 } });
+    if (textRef.current) tl.to(textRef.current, { opacity: 1, y: 0, rotationX: 0 }, 0.2);
+    if (buttons.length > 0) tl.to(buttons, { opacity: 1, y: 0, rotationX: 0, stagger: 0.15, duration: 0.6 }, "-=0.4");
+    return () => { tl.progress(1).kill(); };
+  }, []);
 
-    if (currentSection === 'hero') {
-      animationRef.current = gsap.timeline({
-        defaults: {
-          ease: "back.out(1.7)",
-          duration: 0.8
-        }
-      });
-
-      if (imageLoaded && imageRef.current) {
-        animationRef.current.to(imageRef.current, {
-          opacity: 1,
-          y: 0,
-          rotationX: 0,
-          duration: 1
-        });
-      }
-
-      if (textRef.current) {
-        animationRef.current.to(textRef.current, {
-          opacity: 1,
-          y: 0,
-          rotationX: 0,
-          duration: 0.8
-        }, imageLoaded ? "-=0.6" : "+=0.2");
-      }
-
-      if (buttons.length > 0) {
-        animationRef.current.to(buttons, {
-          opacity: 1,
-          y: 0,
-          rotationX: 0,
-          stagger: 0.15,
-          duration: 0.6
-        }, "-=0.4");
-      }
-
-    } else if (previousSection.current === 'hero') {
-      animationRef.current = gsap.timeline();
-
-      const allElements = [imageRef.current, textRef.current, ...buttons].filter(Boolean);
-
-      animationRef.current.to(allElements, {
-        opacity: 0,
-        y: -40,
-        rotationX: -10,
-        duration: 0.6,
-        stagger: 0.05,
-        ease: "power1.in"
-      });
-    }
-
-    previousSection.current = currentSection;
-
-    return () => {
-      if (animationRef.current) {
-        animationRef.current.kill();
-      }
-    };
-  }, [currentSection, imageLoaded]);
+  useEffect(() => {
+    if (!imageLoaded || !imageRef.current) return;
+    const tw = gsap.to(imageRef.current, { opacity: 1, y: 0, rotationX: 0, duration: 1, ease: "power2.out" });
+    return () => { tw.progress(1).kill(); };
+  }, [imageLoaded]);
 
   return (
     <section

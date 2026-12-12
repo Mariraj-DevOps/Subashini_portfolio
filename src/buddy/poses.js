@@ -329,6 +329,23 @@ export function perchPose(t) {
   return o
 }
 
+// A big jump up onto a ledge. `k` = 0..1 through the jump: crouch (0-0.2), in the air (0.2-0.85),
+// landing with bent knees (0.85-1).
+export function jumpUpPose(k) {
+  const o = {}
+  const crouch = k < 0.2 ? Math.sin((k / 0.2) * Math.PI) * 0.42 : k > 0.85 ? Math.sin(((k - 0.85) / 0.15) * Math.PI) * 0.32 : 0
+  const air = k > 0.2 && k < 0.85 ? Math.sin(((k - 0.2) / 0.65) * Math.PI) : 0
+  body(o, { crouch, nod: -0.12 * air, lean: 0.08 * crouch })
+  // arms swing back while crouching, then up while flying
+  const up = k < 0.2 ? -0.25 * Math.sin((k / 0.2) * Math.PI) : 0.35 + 0.85 * air
+  arm(o, 'L', { raise: 0.1 + up, swing: 0.15, bend: 0.45 })
+  arm(o, 'R', { raise: 0.1 + up, swing: 0.15, bend: 0.45 })
+  // one knee tucked up, the other trailing, toes pointed
+  leg(o, 'L', { swing: 0.45 * air, knee: 0.9 * air, toe: 0.3 * air })
+  leg(o, 'R', { swing: -0.12 * air, knee: 0.35 * air, toe: 0.45 * air })
+  return o
+}
+
 // Dizzy after a fall: the head rolls round, the body wobbles, arms loose.
 export function dizzyPose(t) {
   const o = {}

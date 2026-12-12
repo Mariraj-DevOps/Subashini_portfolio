@@ -11,6 +11,14 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { startSmoothScroll, stopSmoothScroll } from './utils/smoothScroll';
 import { candyMessages } from './buddy/messages';
+import portraitPic from './assets/img/suba-portrait.webp';
+
+// start fetching her portrait while the name splash plays, so the dots are ready the moment the page opens
+if (typeof window !== 'undefined') {
+  const pre = new Image();
+  pre.decoding = 'async';
+  pre.src = portraitPic;
+}
 
 // the little 3D helper (Candy) is loaded after the page itself
 const Buddy = lazy(() => import('./buddy/Buddy'));

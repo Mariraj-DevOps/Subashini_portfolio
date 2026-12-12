@@ -34,6 +34,7 @@ import {
   ridePose,
   perchPose,
   dizzyPose,
+  jumpUpPose,
   POSE_KEYS,
   MODEL_HEIGHT,
 } from './poses.js'
@@ -543,18 +544,38 @@ export default function Buddy({ who = 'mari', messages }) {
       setAsking(false)
       st.lastPerchEl = p.el
       st.perch = p
-      // walk in along the top of the letters (from the nearer edge, or from where it stands), then sit
+      // walk in along the bottom (from the nearer edge, or from where it stands), jump up onto the
+      // letters / picture, take a step or two along the top, then sit
       const visible = st.mode !== 'hidden' && st.out > 0.05
       if (!visible) {
         st.side = spot.x < vw / 2 ? 'left' : 'right'
         st.x = st.side === 'right' ? vw + 6 : -W - 6
-        st.y = spot.y - H + 3
+        st.y = window.innerHeight - H - 6
       }
-      const dx = Math.abs(spot.x - W / 2 - st.x)
+      const x1 = spot.x - W / 2
+      const x0 = st.x
+      const dir = x1 >= x0 ? 1 : -1
+      let xL = x1 - dir * 0.7 * ppu // where it lands
+      let xJ = xL - dir * 0.4 * ppu // where it takes off
+      if (dir * (xJ - x0) < 0) {
+        // already close: jump from where it is, land half way
+        xJ = x0
+        xL = x0 + (x1 - x0) * 0.5
+      }
+      const yWalk = spot.y - H + 3
+      // a picture or heading below where it stands: no need to jump, just walk over
+      const rise = st.y - yWalk
       st.mode = 'act'
       st.t = 0
       st.angle = 0
-      st.act = { kind: 'perchIn', dur: 1e9, x0: st.x, y0: st.y, walkDur: Math.max(0.7, dx / (2.2 * ppu)) }
+      const jump = rise > 0.2 * ppu
+      if (!jump) xJ = xL = x0
+      st.act = {
+        kind: 'perchIn', dur: 1e9, x0, y0: st.y, xJ, xL, dir,
+        walkDur: Math.abs(xJ - x0) / (2.2 * ppu),
+        jumpDur: jump ? 0.62 + Math.min(0.35, rise / (9 * ppu)) : 0,
+        stepDur: jump ? Math.max(0.3, Math.abs(x1 - xL) / (1.6 * ppu)) : Math.max(0.7, Math.abs(x1 - x0) / (2.2 * ppu)),
+      }
       say('')
     }
     // jump off the ledge out of the nearer edge of the screen
@@ -894,17 +915,34 @@ export default function Buddy({ who = 'mari', messages }) {
             const ySit = spot.y - H + (PERCH_ELEV - SEAT_DROP) * ppu
             st.out = 1
             st.angle = 0
-            if (st.t < a.walkDur) {
-              const u = st.t / a.walkDur
-              st.x = lerp(a.x0, x1, u)
-              st.y = lerp(a.y0, yWalk, Math.min(1, u * 1.5))
-              st.moveDir = x1 >= a.x0 ? 1 : -1
+            st.moveDir = a.dir
+            const tJump = a.walkDur, tStep = tJump + a.jumpDur, tSit = tStep + a.stepDur
+            const stepAlong = (fromX, toX, y, dur, t) => {
+              st.x = lerp(fromX, toX, dur > 0 ? Math.min(1, t / dur) : 1)
+              st.y = y
               st.elev = 0
               walking = 1
-              const speed = Math.abs(x1 - a.x0) / a.walkDur
-              st.phase += (speed * dt * Math.PI) / (0.2 * ppu)
+              st.phase += ((Math.abs(toX - fromX) / Math.max(dur, 0.01)) * dt * Math.PI) / (0.2 * ppu)
+            }
+            if (st.t < tJump) {
+              // along the bottom to the take-off point
+              stepAlong(a.x0, a.xJ, a.y0, a.walkDur, st.t)
+            } else if (st.t < tStep) {
+              // crouch, leap up in an arc, land with bent knees
+              const kk = (st.t - tJump) / a.jumpDur
+              const u = clamp((kk - 0.2) / 0.65, 0, 1)
+              // high enough that it peaks above the ledge and drops onto it
+              const h = 0.32 * Math.max(0, a.y0 - yWalk) + 0.5 * ppu
+              st.x = lerp(a.xJ, a.xL, ease(u))
+              st.y = lerp(a.y0, yWalk, u) - 4 * h * u * (1 - u)
+              st.elev = 0
+              target = jumpUpPose(kk)
+              wantYaw = a.dir * 0.55
+            } else if (st.t < tSit) {
+              // a step or two along the top
+              stepAlong(a.xL, x1, a.jumpDur ? yWalk : lerp(a.y0, yWalk, Math.min(1, (st.t - tStep) / a.stepDur)), a.stepDur, st.t - tStep)
             } else {
-              const v = Math.min(1, (st.t - a.walkDur) / 0.5)
+              const v = Math.min(1, (st.t - tSit) / 0.5)
               const e = ease(v)
               st.x = x1
               st.y = lerp(yWalk, ySit, e)

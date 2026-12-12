@@ -60,7 +60,7 @@ const ParticlePortrait: React.FC<Props> = ({ src, alt, className = '', onReady }
       W = box.clientWidth;
       if (!W) return;
       H = Math.round((W * source.naturalHeight) / source.naturalWidth);
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(3, window.devicePixelRatio || 1);
       BW = Math.round(W * dpr);
       BH = Math.round(H * dpr);
       canvas.width = BW;
@@ -94,44 +94,66 @@ const ParticlePortrait: React.FC<Props> = ({ src, alt, className = '', onReady }
       const cols = Math.ceil(W / s), rows = Math.ceil(H / s);
       const out: Dot[] = [];
       const cx = W / 2, cy = H * 0.42, span = Math.max(W, H);
-      const SHARP = W < 380 ? 0.4 : 0.6;
+      const SHARP = W < 380 ? 0.5 : 0.6;
+      const lumAt = (x: number, y: number) => {
+        const ix = Math.max(0, Math.min(sw - 1, Math.floor((x / W) * sw))), iy = Math.max(0, Math.min(sh - 1, Math.floor((y / H) * sh)));
+        const i = (iy * sw + ix) * 4;
+        return ((0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255) * (px[i + 3] / 255);
+      };
+      // how sharp the change is around a point (face outline, eyes, brows, lips, hair line)
+      const edgeAt = (x: number, y: number) => {
+        const d = s * 0.8;
+        const gx = lumAt(x + d, y) - lumAt(x - d, y), gy = lumAt(x, y + d) - lumAt(x, y - d);
+        return Math.min(1, Math.sqrt(gx * gx + gy * gy) * 3);
+      };
+      const makeDot = (x: number, y: number, size: number, dither: boolean) => {
+        if (x < 0 || y < 0 || x >= W || y >= H) return;
+        const ix = Math.min(sw - 1, Math.floor((x / W) * sw)), iy = Math.min(sh - 1, Math.floor((y / H) * sh));
+        const i = (iy * sw + ix) * 4;
+        const a = px[i + 3] / 255;
+        // soft edges (and the faded bottom) thin out into scattered dots instead of a hard line
+        if (a < 0.06 || (dither && Math.random() > a * 1.6)) return;
+        const j = (Math.min(bh - 1, Math.floor((y / H) * bh)) * bw + Math.min(bw - 1, Math.floor((x / W) * bw))) * 4;
+        const bA = blur[j + 3] / 255 || 1;
+        // unsharp mask: colour + (colour - local average)
+        let r = px[i] + (px[i] - blur[j] / bA) * SHARP;
+        let g = px[i + 1] + (px[i + 1] - blur[j + 1] / bA) * SHARP;
+        let b = px[i + 2] + (px[i + 2] - blur[j + 2] / bA) * SHARP;
+        r = r < 0 ? 0 : r > 255 ? 255 : r; g = g < 0 ? 0 : g > 255 ? 255 : g; b = b < 0 ? 0 : b > 255 ? 255 : b;
+        let L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+        if (L < 0.24) {
+          // black blazer / hair: lifted towards a soft grey-lavender so the shape reads on the dark page;
+          // eyes and brows stay clearly darker than the skin
+          const k = ((0.24 - L) / 0.24) * 0.42;
+          r += (112 - r) * k; g += (104 - g) * k; b += (134 - b) * k;
+          L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+        }
+        const ang = Math.random() * Math.PI * 2;
+        const dist = span * (0.55 + Math.random() * 0.9);
+        out.push({
+          tx: x, ty: y,
+          sx: cx + Math.cos(ang) * dist, sy: cy + Math.sin(ang) * dist * 0.8,
+          // halftone: lighter places get slightly bigger dots
+          r: s * (0.3 + 0.3 * Math.sqrt(L)) * size,
+          cr: r, cg: g, cb: b, ca: Math.min(1, a * (0.8 + 0.3 * L)),
+          delay: 0.05 + Math.random() * 0.45 + (Math.hypot(x - cx, (y - cy) * 1.2) / span) * 0.7,
+          ox: 0, oy: 0, vx: 0, vy: 0,
+          sp: 0.75 + Math.random() * 0.6, tw: (Math.random() - 0.5) * 1.1,
+        });
+      };
       for (let gy = 0; gy < rows; gy++) {
         for (let gx = 0; gx < cols; gx++) {
-          const x = (gx + 0.3 + Math.random() * 0.4) * s;
-          const y = (gy + 0.3 + Math.random() * 0.4) * s;
-          if (x >= W || y >= H) continue;
-          const ix = Math.min(sw - 1, Math.floor((x / W) * sw)), iy = Math.min(sh - 1, Math.floor((y / H) * sh));
-          const i = (iy * sw + ix) * 4;
-          const a = px[i + 3] / 255;
-          // soft edges (and the faded bottom) thin out into scattered dots instead of a hard line
-          if (a < 0.06 || Math.random() > a * 1.6) continue;
-          const j = (Math.min(bh - 1, Math.floor((y / H) * bh)) * bw + Math.min(bw - 1, Math.floor((x / W) * bw))) * 4;
-          const bA = blur[j + 3] / 255 || 1;
-          // unsharp mask: colour + (colour - local average)
-          let r = px[i] + (px[i] - blur[j] / bA) * SHARP;
-          let g = px[i + 1] + (px[i + 1] - blur[j + 1] / bA) * SHARP;
-          let b = px[i + 2] + (px[i + 2] - blur[j + 2] / bA) * SHARP;
-          r = r < 0 ? 0 : r > 255 ? 255 : r; g = g < 0 ? 0 : g > 255 ? 255 : g; b = b < 0 ? 0 : b > 255 ? 255 : b;
-          let L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-          if (L < 0.24) {
-            // black blazer / hair: lifted towards a soft grey-lavender so the shape reads on the dark page;
-            // eyes and brows stay clearly darker than the skin
-            const k = ((0.24 - L) / 0.24) * 0.42;
-            r += (112 - r) * k; g += (104 - g) * k; b += (134 - b) * k;
-            L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+          const bx = (gx + 0.5) * s, by = (gy + 0.5) * s;
+          const e = edgeAt(bx, by);
+          // calm areas get a little jitter (looks hand-stippled); along edges the dots line up neatly
+          const jit = 0.35 * (1 - e);
+          makeDot(bx + (Math.random() - 0.5) * jit * s, by + (Math.random() - 0.5) * jit * s, 1 - 0.15 * e, true);
+          // along strong edges, three more, smaller dots in between: the outline stays crisp when zoomed in
+          if (e > 0.22) {
+            makeDot(bx + s * 0.5, by, 0.72, false);
+            makeDot(bx, by + s * 0.5, 0.72, false);
+            makeDot(bx + s * 0.5, by + s * 0.5, 0.72, false);
           }
-          const ang = Math.random() * Math.PI * 2;
-          const dist = span * (0.55 + Math.random() * 0.9);
-          out.push({
-            tx: x, ty: y,
-            sx: cx + Math.cos(ang) * dist, sy: cy + Math.sin(ang) * dist * 0.8,
-            // halftone: lighter places get slightly bigger dots
-            r: s * (0.3 + 0.3 * Math.sqrt(L)),
-            cr: r, cg: g, cb: b, ca: Math.min(1, a * (0.8 + 0.3 * L)),
-            delay: 0.05 + Math.random() * 0.45 + (Math.hypot(x - cx, (y - cy) * 1.2) / span) * 0.7,
-            ox: 0, oy: 0, vx: 0, vy: 0,
-            sp: 0.75 + Math.random() * 0.6, tw: (Math.random() - 0.5) * 1.1,
-          });
         }
       }
       dots = out;
@@ -223,17 +245,32 @@ const ParticlePortrait: React.FC<Props> = ({ src, alt, className = '', onReady }
     };
 
     // ------------------------------------------------------------ start
-    const start = () => {
+    // the dots fly in once the photo is loaded, the box has a size, and it is on screen
+    let loaded = false, started = false, inView = false;
+    const begin = () => {
+      if (started || !loaded || !inView || cancelled) return;
       build();
-      if (reduced) landing = false;
+      if (!dots.length) return; // no size yet: the resize watcher tries again
+      started = true;
+      landing = !reduced;
       t0 = performance.now();
       kick();
-      readyRef.current?.();
     };
     source = new Image();
     source.decoding = 'async';
-    source.onload = () => { if (!cancelled) start(); };
+    source.onload = () => {
+      if (cancelled) return;
+      loaded = true;
+      readyRef.current?.();
+      begin();
+    };
+    source.onerror = () => { if (!cancelled) readyRef.current?.(); };
     source.src = src;
+    const io = new IntersectionObserver((entries) => {
+      inView = entries.some((e) => e.isIntersecting);
+      begin();
+    }, { threshold: 0.12 });
+    io.observe(box);
 
     // ------------------------------------------------------------ cursor / touch
     const local = (e: PointerEvent) => {
@@ -274,7 +311,9 @@ const ParticlePortrait: React.FC<Props> = ({ src, alt, className = '', onReady }
     // rebuild if the width changes (rotation, resize)
     let resizeTimer = 0;
     const ro = new ResizeObserver(() => {
-      if (!source?.complete || box.clientWidth === builtWidth) return;
+      if (!loaded) return;
+      if (!started) { begin(); return; }
+      if (box.clientWidth === builtWidth) return;
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(() => {
         build();
@@ -289,6 +328,7 @@ const ParticlePortrait: React.FC<Props> = ({ src, alt, className = '', onReady }
       cancelAnimationFrame(raf);
       window.clearTimeout(resizeTimer);
       ro.disconnect();
+      io.disconnect();
       box.removeEventListener('pointermove', onMove);
       box.removeEventListener('pointerleave', onLeave);
       box.removeEventListener('pointerdown', onDown);
