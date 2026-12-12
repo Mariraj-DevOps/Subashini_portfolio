@@ -318,7 +318,8 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
               throttlePointer={isMobile}
             >
               <div className="relative group">
-                <div className="relative rounded-3xl">
+                {/* data-buddy-perch: where the 3D helper sits on the photo (her shoulder) */}
+                <div className="relative rounded-3xl" data-buddy-perch="0.21,0.615">
                   <img
                     src={aboutPic}
                     alt="About Me"

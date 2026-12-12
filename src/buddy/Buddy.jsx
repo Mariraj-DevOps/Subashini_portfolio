@@ -6,10 +6,12 @@
 // - Drag it with the mouse (or a finger): it dangles from the back of its shirt and swings as you move it.
 //   Let go and it runs back to the nearest edge, hides, and comes out again to stand there.
 //   Let go in the middle of the screen and it sits down, stands up and asks whether you want to visit the company.
+//   Let go on or near a photo and it jumps onto the shoulder and sits there for a while, legs swinging.
 // - A scroll that starts after a pause of 2 seconds or more gets an action: mostly a ride (Candy on a rocket,
 //   Mari on a paper plane), sometimes a run across the screen, now and then (going down) a fall that ends
 //   dizzy with stars round the head. Scrolling again soon after only gets a casual glance up or down.
-// - When the page stops near a heading or a picture, it may jump up and sit on it, legs swinging.
+// - When the page stops near a heading or a picture, it jumps up and sits on it, legs swinging
+//   (the first time always, after that most times).
 // - Jumping with the menu: a nearby section gets a jump (and it stays out), further down mostly a ride,
 //   sometimes a run or a fall; further up a ride.
 // - Left alone for a while it steps out and stands beside the edge; a bit longer and it walks to the middle
@@ -536,7 +538,8 @@ export default function Buddy({ who = 'mari', messages }) {
       const fresh = found.filter((p) => p.el !== st.lastPerchEl)
       return fresh.length ? pick(fresh) : null
     }
-    const startPerch = (p) => {
+    // dropped: let go of on (or near) a picture, it jumps straight from the hand onto the spot
+    const startPerch = (p, dropped = false) => {
       const { W, H, ppu } = st.size
       const vw = viewW()
       const spot = perchSpot(p)
@@ -544,6 +547,8 @@ export default function Buddy({ who = 'mari', messages }) {
       setAsking(false)
       st.lastPerchEl = p.el
       st.perch = p
+      st.perchStay = dropped ? 40 : 16
+      st.perchCount = (st.perchCount || 0) + 1
       // walk in along the bottom (from the nearer edge, or from where it stands), jump up onto the
       // letters / picture, take a step or two along the top, then sit
       const visible = st.mode !== 'hidden' && st.out > 0.05
@@ -568,16 +573,45 @@ export default function Buddy({ who = 'mari', messages }) {
       st.mode = 'act'
       st.t = 0
       st.angle = 0
-      const jump = rise > 0.2 * ppu
-      if (!jump) xJ = xL = x0
+      const jump = dropped || rise > 0.2 * ppu
+      if (dropped) {
+        xJ = x0
+        xL = x1
+      } else if (!jump) xJ = xL = x0
       st.act = {
-        kind: 'perchIn', dur: 1e9, x0, y0: st.y, xJ, xL, dir,
-        walkDur: Math.abs(xJ - x0) / (2.2 * ppu),
+        kind: 'perchIn', dur: 1e9, x0, y0: st.y, xJ, xL, dir, dropped,
+        walkDur: dropped ? 0 : Math.abs(xJ - x0) / (2.2 * ppu),
         jumpDur: jump ? 0.62 + Math.min(0.35, rise / (9 * ppu)) : 0,
-        stepDur: jump ? Math.max(0.3, Math.abs(x1 - xL) / (1.6 * ppu)) : Math.max(0.7, Math.abs(x1 - x0) / (2.2 * ppu)),
+        stepDur: dropped ? 0.05 : jump ? Math.max(0.3, Math.abs(x1 - xL) / (1.6 * ppu)) : Math.max(0.7, Math.abs(x1 - x0) / (2.2 * ppu)),
       }
       say('')
     }
+    // a picture marked with where to sit, on or near the point where it was let go
+    const photoAt = (x, y) => {
+      const vh = window.innerHeight
+      const pad = 0.9 * st.size.ppu
+      let best = null
+      let bestD = Infinity
+      for (const el of document.querySelectorAll('[data-buddy-perch]')) {
+        if (el.closest('.buddy')) continue
+        const cs = getComputedStyle(el)
+        if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.5) continue
+        const r = el.getBoundingClientRect()
+        if (!r.width || x < r.left - pad || x > r.right + pad || y < r.top - pad || y > r.bottom + pad) continue
+        const [fx, fy] = el.getAttribute('data-buddy-perch').split(',').map(Number)
+        const p = { el, fx, fy, text: false }
+        const spot = perchSpot(p)
+        if (!spot || spot.y < 90 || spot.y > vh - 40) continue
+        const d = Math.hypot(spot.x - x, spot.y - y)
+        if (d < bestD) {
+          bestD = d
+          best = p
+        }
+      }
+      return best
+    }
+    st.photoAt = photoAt
+    st.startPerch = startPerch
     // jump off the ledge out of the nearer edge of the screen
     const leavePerch = () => {
       const { W } = st.size
@@ -681,11 +715,13 @@ export default function Buddy({ who = 'mari', messages }) {
       if (!st.stopHandled && now - st.lastScrollAt > 1100 && now > st.navUntil) {
         if (st.mode === 'hidden' || st.mode === 'peek' || st.mode === 'stand') {
           st.stopHandled = true
-          if (!REDUCED && Math.random() < 0.6) {
+          if (!REDUCED && now > 3500 && (!st.perchCount || Math.random() < 0.85)) {
             const p = findPerch()
             if (p) startPerch(p)
           }
-        } else if (st.mode !== 'act' && st.mode !== 'run') st.stopHandled = true
+        } else if (st.mode === 'perch' || st.mode === 'drag' || st.mode === 'sit' || st.mode === 'ask') st.stopHandled = true
+        // still busy (a ride, a run, walking back, dizzy): wait for it to finish, but not for ever
+        else if (now - st.lastScrollAt > 9000) st.stopHandled = true
       }
 
       if (st.mode === 'hidden') {
@@ -785,11 +821,14 @@ export default function Buddy({ who = 'mari', messages }) {
           target = perchPose(REDUCED ? 0 : st.t)
           wantYaw = 0.12 * Math.sin(st.t * 0.6)
           if (st.t > 1.2 && st.t < 1.3 && !st.said) {
-            const m = messages.sections?.[st.section]
-            if (m && Math.random() < 0.7) say(m.say)
+            if (st.perchStay > 16 && messages.shoulder) say(pick(messages.shoulder))
+            else {
+              const m = messages.sections?.[st.section]
+              if (m && Math.random() < 0.7) say(m.say)
+            }
           }
           if (st.t > 4.5 && st.said) say('')
-          if (!st.hovered && st.t > 16) leavePerch()
+          if (!st.hovered && st.t > (st.perchStay || 16)) leavePerch()
         }
       } else if (st.mode === 'dizzy') {
         // landed after a fall: stars round the head, then off to the nearest edge
@@ -1106,6 +1145,7 @@ export default function Buddy({ who = 'mari', messages }) {
         down.moved = true
         // picked up by the back of the shirt
         st.mode = 'drag'
+        st.perch = null
         st.lastPx = undefined
         st.fvx = 0
         st.prevVx = 0
@@ -1131,12 +1171,18 @@ export default function Buddy({ who = 'mari', messages }) {
         // it drops from the hand onto its feet (the bottom of its little canvas), staying on screen
         st.y = clamp(st.y, 70, window.innerHeight - st.size.H)
         st.x = clamp(st.x, -st.size.W * 0.3, vw - st.size.W * 0.7)
+        setBubble({ text: '', side: st.side, high: false })
+        st.said = ''
+        // let go on or near a photo: jump onto the shoulder and sit there
+        const photo = REDUCED ? null : st.photoAt(st.x + st.size.W / 2, st.y + st.size.H * 0.8)
+        if (photo) {
+          st.startPerch(photo, true)
+          return
+        }
         // dropped in the middle of the screen: sit down, then stand up and ask a question
         const mid = (st.x + st.size.W / 2) / vw
         st.mode = mid > 0.28 && mid < 0.72 ? 'sit' : 'land'
         st.t = 0
-        st.said = ''
-        setBubble({ text: '', side: st.side, high: false })
       } else if (st.mode === 'peek') {
         // a click while peeking: laugh, step out and stand beside the edge
         st.stepOut?.(true)

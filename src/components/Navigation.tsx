@@ -228,7 +228,11 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
             z-index: 2;
           }
           
+          /* The pill itself is drawn by the active item (li::after), under its label.
+             This layer only carries the burst of dots on a click; its own blurred,
+             high-contrast copy of the pill turned into a white blob over the label. */
           .gooey-nav-root .effect.filter::after {
+            display: none;
             content: "";
             position: absolute;
             inset: 0;
@@ -459,7 +463,7 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
         className={`relative gooey-nav-root ${isMobile ? 'mobile' : ''} ${isMobile && isOpen ? 'open' : ''}`}
         ref={containerRef}
       >
-        <nav className="flex relative" style={{ transform: 'translate3d(0,0,0.01px)' }}>
+        <nav className="flex relative" style={{ transform: 'translate3d(0,0,0.01px)', zIndex: 3 }}>
           <ul
             ref={navRef}
             className={`flex ${isMobile ? 'flex-col' : 'gap-6'} list-none p-0 m-0 relative z-[5]`}
