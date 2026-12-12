@@ -1,12 +1,11 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Flag } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useBlurReveal } from '../hooks/useBlurReveal';
 
 /**
- * How I lead your project, drawn as a road map: a winding road from "Start" down to the finish
- * flag, with a map pin at each of the six stops and the stop's card beside it (alternating sides
- * on wide screens, all on the right of the road on phones). The road fills in pink as the page
- * scrolls, and each pin lights up as it is passed.
+ * How I lead your project, as an astrolabe: the six steps sit as stars on the ring of a dial.
+ * The chosen one turns to the top, under a fixed gold pointer, and its words show beside the dial.
+ * The dial moves on by itself while it is on screen, until the visitor picks a step.
  * The steps are the CEO's side of a project (strategy, technical design, ethics, accountability),
  * not the company's site process.
  */
@@ -37,91 +36,62 @@ const steps = [
   },
 ];
 
-type Pt = { x: number; y: number };
+const N = steps.length;
+const STEP_DEG = 360 / N;
+const TURN = 6000; // ms on each step while the dial moves by itself
+const num = (i: number) => String(i + 1).padStart(2, '0');
 
-// a road through the points: each stretch bends out to one side, the next to the other
-const roadPath = (pts: Pt[], swing: number) => {
-  if (pts.length < 2) return '';
-  let d = `M ${pts[0].x} ${pts[0].y}`;
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1];
-    const b = pts[i];
-    const dy = b.y - a.y;
-    // short stretches bend less, so the road never loops back on itself
-    const s = (i % 2 ? 1 : -1) * swing * Math.min(1, Math.abs(dy) / 260);
-    d += ` C ${a.x + s} ${a.y + dy * 0.45}, ${b.x + s} ${b.y - dy * 0.45}, ${b.x} ${b.y}`;
-  }
-  return d;
-};
+// tick marks round the edge of the dial: a long one every 30°, short ones every 5°
+const TICKS = Array.from({ length: 72 }, (_, k) => {
+  const a = (k * 5 * Math.PI) / 180;
+  const long = k % 6 === 0;
+  const r1 = 190;
+  const r0 = long ? 176 : 183;
+  return { x1: 200 + r0 * Math.sin(a), y1: 200 - r0 * Math.cos(a), x2: 200 + r1 * Math.sin(a), y2: 200 - r1 * Math.cos(a), long };
+});
 
 const Process: React.FC = () => {
   const headRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<HTMLDivElement>(null);
-  const progRef = useRef<SVGPathElement>(null);
-  const [road, setRoad] = useState({ d: '', w: 0, h: 0 });
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  const [rot, setRot] = useState(0); // the dial's turn in degrees (it keeps counting, so it never spins the long way round)
+  const [auto, setAuto] = useState(true);
+  const [inView, setInView] = useState(false);
 
-  useBlurReveal(() => [headRef.current, ...(mapRef.current ? Array.from(mapRef.current.querySelectorAll('.rm-card, .rm-end')) : [])]);
+  useBlurReveal(() => [headRef.current, bodyRef.current]);
 
-  // where the road goes: from the start marker, through the tip of every pin, to the flag
-  useLayoutEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    let raf = 0;
-    const measure = () => {
-      raf = 0;
-      const box = map.getBoundingClientRect();
-      const at = (el: Element, fy: number) => {
-        const r = el.getBoundingClientRect();
-        return { x: r.left + r.width / 2 - box.left, y: r.top + r.height * fy - box.top };
-      };
-      const start = map.querySelector('.rm-start');
-      const end = map.querySelector('.rm-end');
-      const pins = Array.from(map.querySelectorAll('.rm-pin'));
-      if (!start || !end || !pins.length) return;
-      const pts = [at(start, 1), ...pins.map((p) => at(p, 1)), at(end, 0)];
-      const wide = box.width >= 768;
-      setRoad({ d: roadPath(pts, wide ? 120 : 16), w: box.width, h: box.height });
-    };
-    measure();
-    const ro = new ResizeObserver(() => {
-      if (!raf) raf = requestAnimationFrame(measure);
-    });
-    ro.observe(map);
-    document.fonts?.ready.then(measure).catch(() => undefined);
-    return () => {
-      ro.disconnect();
-      cancelAnimationFrame(raf);
-    };
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
-  // the road fills in as the page scrolls, and each pin lights up once the fill reaches it
+  // turn the dial so step i is at the top, the short way round
+  const go = (i: number) => {
+    const next = ((i % N) + N) % N;
+    let delta = (next - active) % N;
+    if (delta > N / 2) delta -= N;
+    if (delta < -N / 2) delta += N;
+    setRot((r) => r - delta * STEP_DEG);
+    setActive(next);
+  };
+  const choose = (i: number) => {
+    setAuto(false);
+    go(i);
+  };
+
+  const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const turning = auto && inView && !reduced;
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const r = map.getBoundingClientRect();
-      const line = window.innerHeight * 0.62;
-      const p = reduced ? 1 : Math.min(1, Math.max(0, (line - r.top) / r.height));
-      if (progRef.current) progRef.current.style.strokeDashoffset = String(1 - p);
-      map.querySelectorAll<HTMLElement>('.rm-pin, .rm-end').forEach((el) => {
-        el.classList.toggle('is-lit', reduced || el.getBoundingClientRect().top < line);
-      });
-    };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      cancelAnimationFrame(raf);
-    };
-  }, [road.d]);
+    if (!turning) return;
+    const t = setTimeout(() => go(active + 1), TURN);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turning, active]);
+
+  const s = steps[active];
 
   return (
     <div className="max-w-6xl mx-auto px-6 sm:px-8 pb-24 md:pb-32 relative z-10">
@@ -136,51 +106,102 @@ const Process: React.FC = () => {
         </p>
       </div>
 
-      <div ref={mapRef} className="roadmap relative">
-        {/* the road */}
-        {road.d && (
-          <svg className="absolute inset-0 pointer-events-none overflow-visible" width={road.w} height={road.h} viewBox={`0 0 ${road.w} ${road.h}`} aria-hidden="true">
-            <path d={road.d} className="rm-road" />
-            <path d={road.d} className="rm-lane" />
-            <path ref={progRef} d={road.d} pathLength={1} className="rm-fill" />
+      <div ref={bodyRef} className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
+        {/* the dial */}
+        <div className="astro relative mx-auto aspect-square w-full max-w-[300px] sm:max-w-[420px] lg:max-w-[500px]">
+          {/* the outer ring with its ticks turns slowly all the time */}
+          <svg viewBox="0 0 400 400" className="astro-ticks absolute inset-0 h-full w-full" aria-hidden="true">
+            <circle cx="200" cy="200" r="190" className="astro-ring" />
+            {TICKS.map((t, k) => (
+              <line key={k} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} className={t.long ? 'astro-tick-long' : 'astro-tick'} />
+            ))}
           </svg>
-        )}
+          {/* still rings inside */}
+          <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full" aria-hidden="true">
+            <circle cx="200" cy="200" r="150" className="astro-ring astro-ring-dash" />
+            <circle cx="200" cy="200" r="96" className="astro-ring" />
+            <circle cx="200" cy="200" r="58" className="astro-ring astro-ring-soft" />
+            {/* the fixed pointer from the centre up to the top star */}
+            <line x1="200" y1="142" x2="200" y2="72" className="astro-needle" />
+            <path d="M200 60 l4 8 -4 4 -4 -4 z" className="astro-needle-tip" />
+          </svg>
 
-        {/* start */}
-        <div className="relative flex md:justify-center">
-          <span className="rm-start relative inline-flex items-center gap-2 rounded-full border border-star/40 bg-night px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-star">
-            <span className="h-1.5 w-1.5 rounded-full bg-star" />
-            Start: the first call
-          </span>
+          {/* the six stars on the turning ring */}
+          <div className="astro-wheel absolute inset-0" style={{ transform: `rotate(${rot}deg)` }}>
+            {steps.map((st, i) => {
+              const a = (i * STEP_DEG * Math.PI) / 180;
+              const x = 50 + 37.5 * Math.sin(a);
+              const y = 50 - 37.5 * Math.cos(a);
+              const on = i === active;
+              return (
+                <button
+                  key={st.title}
+                  type="button"
+                  onClick={() => choose(i)}
+                  aria-label={`Step ${i + 1}: ${st.title}`}
+                  aria-pressed={on}
+                  className={`astro-star absolute ${on ? 'is-on' : ''}`}
+                  style={{ left: `${x}%`, top: `${y}%`, transform: `translate(-50%, -50%) rotate(${-rot}deg)` }}
+                >
+                  <span>{num(i)}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* the centre: the chosen step's number */}
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <span key={active} className="astro-num font-serif text-5xl sm:text-6xl text-mist leading-none">{num(active)}</span>
+            <span className="mt-1 text-[10px] uppercase tracking-[0.3em] text-haze">of {num(N - 1)}</span>
+          </div>
         </div>
 
-        <ol className="relative mt-10 md:mt-6">
-          {steps.map((s, i) => {
-            const left = i % 2 === 0;
-            return (
-              <li key={s.title} className={`rm-stop relative grid md:grid-cols-2 md:gap-x-[220px] pl-16 md:pl-0 py-6 md:py-8 ${left ? 'is-left' : 'is-right'}`}>
-                {/* the map pin; its tip is where the road passes */}
-                <span className="rm-pin" aria-hidden="true">
-                  <span className="rm-pin-head">
-                    <span>{String(i + 1).padStart(2, '0')}</span>
-                  </span>
-                </span>
-                <div className={`rm-card rounded-2xl border border-white/10 p-6 md:p-7 ${left ? 'md:col-start-1' : 'md:col-start-2'}`}>
-                  <p className="text-[11px] uppercase tracking-[0.25em] text-star">Stop {String(i + 1).padStart(2, '0')}</p>
-                  <h4 className="mt-2 font-serif text-2xl text-mist">{s.title}</h4>
-                  <p className="mt-3 text-haze leading-relaxed">{s.text}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+        {/* the chosen step */}
+        <div>
+          <div key={active} className="astro-text min-h-[230px] sm:min-h-[210px]">
+            <p className="text-xs uppercase tracking-[0.25em] text-star">Step {num(active)}</p>
+            <h4 className="mt-3 font-serif text-3xl md:text-4xl text-mist leading-tight">{s.title}</h4>
+            <p className="mt-4 text-haze leading-relaxed md:text-lg">{s.text}</p>
+          </div>
 
-        {/* the finish */}
-        <div className="relative mt-6 flex md:justify-center pl-0">
-          <span className="rm-end relative inline-flex items-center gap-2 rounded-full border border-blush/40 bg-night px-5 py-2 text-sm text-blush">
-            <Flag className="h-4 w-4" strokeWidth={1.8} />
-            Live, handed over and supported
-          </span>
+          <div className="mt-6 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => choose(active - 1)}
+              aria-label="Previous step"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-mist transition-colors hover:border-blush/60 hover:text-blush"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => choose(active + 1)}
+              aria-label="Next step"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-mist transition-colors hover:border-blush/60 hover:text-blush"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+            {/* how long until it moves on by itself */}
+            <span className="ml-2 h-px flex-1 bg-white/10 overflow-hidden" aria-hidden="true">
+              {turning && <span key={active} className="svc-timer block h-full bg-star/70" style={{ animationDuration: `${TURN}ms` }} />}
+            </span>
+          </div>
+
+          {/* all six at a glance */}
+          <ol className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-x-6 border-t border-white/10 pt-5">
+            {steps.map((st, i) => (
+              <li key={st.title}>
+                <button
+                  type="button"
+                  onClick={() => choose(i)}
+                  className={`flex w-full items-baseline gap-3 py-1.5 text-left text-sm transition-colors ${i === active ? 'text-blush' : 'text-haze hover:text-mist'}`}
+                >
+                  <span className="font-serif text-xs opacity-70">{num(i)}</span>
+                  {st.title}
+                </button>
+              </li>
+            ))}
+          </ol>
         </div>
       </div>
     </div>
