@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import RevealHeading from './RevealHeading';
 import { createPortal } from 'react-dom';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useBlurReveal } from '../hooks/useBlurReveal';
 import { ExternalLink, Github, Images, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -58,6 +61,50 @@ const Projects: React.FC<{ currentSection: string }> = () => {
 
   // Soft blur-in as the title and each project card come onto the screen
   useBlurReveal(() => [titleRef.current, ...(gridRef.current ? Array.from(gridRef.current.children) : [])]);
+
+  // While scrolling: each pile of screenshots deals itself out into a fan, and the words drift
+  // a little slower than the pictures (a soft depth effect). Tied to the scroll, so it plays back too.
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const fans = Array.from(grid.querySelectorAll<HTMLElement>('.shot-fan'));
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      fans.forEach((f) => f.style.setProperty('--fan', '1'));
+      return;
+    }
+    const ctx = gsap.context(() => {
+      fans.forEach((fan) => {
+        gsap.fromTo(fan, { '--fan': 0 }, {
+          '--fan': 1,
+          ease: 'none',
+          scrollTrigger: { trigger: fan, start: 'top 92%', end: 'center 58%', scrub: 0.6 },
+        });
+      });
+      grid.querySelectorAll<HTMLElement>('[data-drift]').forEach((col) => {
+        gsap.fromTo(col, { y: 46 }, {
+          y: -26,
+          ease: 'none',
+          scrollTrigger: { trigger: col.parentElement, start: 'top bottom', end: 'bottom top', scrub: 0.8 },
+        });
+      });
+    }, grid);
+    return () => ctx.revert();
+  }, []);
+
+  // the screenshot pile leans towards the pointer
+  const tilt = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    e.currentTarget.style.setProperty('--ry', `${(x * 10).toFixed(2)}deg`);
+    e.currentTarget.style.setProperty('--rx', `${(-y * 8).toFixed(2)}deg`);
+  };
+  const untilt = (e: React.PointerEvent<HTMLElement>) => {
+    e.currentTarget.style.setProperty('--ry', '0deg');
+    e.currentTarget.style.setProperty('--rx', '0deg');
+  };
 
   const projects: Project[] = [
     {
@@ -359,7 +406,7 @@ const Projects: React.FC<{ currentSection: string }> = () => {
     <div ref={projectsRef} id="projects" className="md:min-h-screen py-24 md:py-28">
       <div className="max-w-6xl mx-auto px-6 sm:px-8">
         <div ref={titleRef} className="max-w-xl mb-16 md:mb-24">
-          <h2 className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]">Projects</h2>
+          <RevealHeading text="Projects" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
           <p className="mt-5 text-haze text-base md:text-lg leading-relaxed">
             Apps I have designed and built, from a team task manager to an AI sketch maker.
           </p>
@@ -375,6 +422,8 @@ const Projects: React.FC<{ currentSection: string }> = () => {
                 <button
                   type="button"
                   onClick={() => handleProjectClick(index)}
+                  onPointerMove={tilt}
+                  onPointerLeave={untilt}
                   aria-label={`See screenshots of ${project.title}`}
                   className={`shot-fan group relative block w-full aspect-[16/11] md:col-span-7 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-blush ${flip ? 'md:order-2' : ''}`}
                 >
@@ -397,11 +446,11 @@ const Projects: React.FC<{ currentSection: string }> = () => {
                   </span>
                 </button>
 
-                <div className={`md:col-span-5 ${flip ? 'md:order-1' : ''}`}>
+                <div data-drift className={`md:col-span-5 ${flip ? 'md:order-1' : ''}`}>
                   <p className="text-sm text-star">
                     {project.category}, {project.year}
                   </p>
-                  <h3 className="mt-2 font-serif text-3xl md:text-[40px] leading-tight text-mist">{project.title}</h3>
+                  <RevealHeading as="h3" text={project.title} className="mt-2 font-serif text-3xl md:text-[40px] leading-tight text-mist" />
                   <p className="mt-5 text-haze leading-relaxed max-w-[52ch]">{project.description}</p>
                   <p className="mt-5 text-sm text-mist/80 leading-relaxed">
                     <span className="text-haze">Built with </span>

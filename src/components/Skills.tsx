@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import RevealHeading from './RevealHeading';
 import { useBlurReveal } from '../hooks/useBlurReveal';
 
 /**
@@ -114,7 +115,7 @@ const Constellation: React.FC<{ skills: string[] }> = ({ skills }) => {
             key={skill}
             tabIndex={0}
             className={`constellation-star group/star flex items-center gap-2.5 outline-none ${hot === i ? 'is-hot' : ''}`}
-            style={{ transform: `translateY(${LIFT[i % LIFT.length]}px)` }}
+            style={{ transform: `translateY(${LIFT[i % LIFT.length]}px)`, '--i': i } as React.CSSProperties}
             onMouseEnter={() => setHot(i)}
             onMouseLeave={() => setHot(-1)}
             onFocus={() => setHot(i)}
@@ -145,7 +146,7 @@ const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: s
     <div className="md:min-h-screen py-24 md:py-28 relative">
       <div className="max-w-6xl mx-auto px-6 sm:px-8 relative z-10">
         <div ref={titleRef} className="max-w-xl mb-16 md:mb-20">
-          <h2 className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]">Skills</h2>
+          <RevealHeading text="Skills" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
           <p className="mt-5 text-haze text-base md:text-lg leading-relaxed">
             The languages, libraries and tools I use to turn data into insight and ideas into working software.
           </p>

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import RevealHeading from './RevealHeading';
 import { useBlurReveal } from '../hooks/useBlurReveal';
 import { Phone, MapPin, Github, Linkedin, Instagram, Send, Copy, Check } from 'lucide-react';
 
@@ -100,7 +101,7 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
         <div className="grid lg:grid-cols-12 gap-16 lg:gap-20">
           {/* left: say hello */}
           <div ref={titleRef} className="lg:col-span-6">
-            <h2 className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]">Let's work together</h2>
+            <RevealHeading text="Let's work together" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
             <p className="mt-5 max-w-md text-haze text-base md:text-lg leading-relaxed">
               Have a project, an internship or just a question? Write to me and I will get back to you.
             </p>
@@ -109,7 +110,7 @@ const Contact: React.FC<{ currentSection: string; setCurrentSection?: (section: 
               <div className="flex items-center gap-3 flex-wrap">
                 <a
                   href={`mailto:${EMAIL}`}
-                  className="font-serif text-2xl sm:text-3xl text-mist underline decoration-blush/50 decoration-1 underline-offset-[10px] transition-colors hover:text-blush hover:decoration-blush break-all"
+                  className="draw-underline font-serif text-2xl sm:text-3xl text-mist pb-2 transition-colors hover:text-blush break-all"
                 >
                   {EMAIL}
                 </a>

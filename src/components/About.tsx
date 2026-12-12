@@ -1,4 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback, type ReactNode } from "react";
+import RevealHeading from './RevealHeading';
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useBlurReveal } from "../hooks/useBlurReveal";
 import { Download, Mail } from "lucide-react";
 
@@ -233,6 +236,21 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
 
 
   // Soft blur-in as the picture, the text and each card come onto the screen
+  useEffect(() => {
+    const el = imageRef.current?.querySelector<HTMLElement>('[data-photo-drift]');
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const tw = gsap.fromTo(el, { y: 60 }, {
+      y: -40,
+      ease: 'none',
+      scrollTrigger: { trigger: imageRef.current, start: 'top bottom', end: 'bottom top', scrub: 0.8 },
+    });
+    return () => {
+      tw.scrollTrigger?.kill();
+      tw.kill();
+    };
+  }, []);
+
   useBlurReveal(() => [
     imageRef.current,
     contentRef.current,
@@ -282,6 +300,7 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
             className="relative flex justify-center"
             style={isMobile ? { contain: 'layout paint', transform: 'translateZ(0)' } : undefined}
           >
+            <div data-photo-drift>
             <BorderGlow
               glowColor="260 70 60"
               backgroundColor="rgba(0, 0, 0, 0.25)"
@@ -321,12 +340,13 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
                 <div className="absolute inset-0 rounded-3xl bg-gradient-to-t from-purple-900/10 to-transparent pointer-events-none" />
               </div>
             </BorderGlow>
+            </div>
           </div>
 
           {/* CONTENT WITH PURPLE GLASS EFFECTS */}
           <div ref={contentRef} className="space-y-2">
             <div>
-              <h2 className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]">About me</h2>
+              <RevealHeading text="About me" className="font-serif text-4xl sm:text-5xl md:text-6xl text-mist leading-[1.08]" />
             </div>
 
             <p className="pt-4 text-mist/90 text-lg leading-relaxed max-w-[56ch] [text-shadow:0_1px_12px_#0C0717]">
