@@ -451,7 +451,7 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
               rel="noopener noreferrer"
               className="group mt-7 flex items-center gap-5 border-t border-white/10 pt-6"
             >
-              <img src={FOUNDERS_PICTURE} alt="Mari and Candy, our two characters, holding hands" className="h-24 w-auto shrink-0" loading="lazy" />
+              <img src={FOUNDERS_PICTURE} alt="Mari and Suba, our two characters, holding hands" className="h-24 w-auto shrink-0" loading="lazy" />
               <span className="min-w-0">
                 <span className="block text-sm text-star">My co-founder</span>
                 <span className="block font-serif text-2xl text-mist">{COFOUNDER.name}</span>

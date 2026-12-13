@@ -38,7 +38,7 @@ export const mariMessages = {
 
 export const candyMessages = {
   sections: {
-    hero: { say: "Hi! I'm Candy 👋", emotion: 'wave' },
+    hero: { say: "Hi! I'm Suba 👋", emotion: 'wave' },
     about: { say: 'Meet Subashini! 😊', emotion: 'happy' },
     skills: { say: 'Everything we build! ✨', emotion: 'excited' },
     projects: { say: 'Look what we made! 🎨', emotion: 'point' },
