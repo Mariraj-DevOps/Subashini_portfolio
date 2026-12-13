@@ -11,7 +11,13 @@ export const startSmoothScroll = () => {
     lerp: 0.1, // how gently it eases to a stop
     wheelMultiplier: 1.1,
     smoothWheel: true,
-    syncTouch: false, // phones keep their own native momentum scrolling
+    // phones glide too, like Mari's site: a short swipe carries the page a good way and eases to a stop
+    syncTouch: true,
+    syncTouchLerp: 0.075,
+    touchMultiplier: 3,
+    touchInertiaExponent: 1.7,
+    // dragging the 3D helper must not scroll the page
+    prevent: (node: HTMLElement) => !!node.classList?.contains('buddy'),
   });
   return lenis;
 };
