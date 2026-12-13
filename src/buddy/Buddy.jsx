@@ -11,9 +11,10 @@
 //   down, sits there dizzy for a moment, then walks it off.
 // - It can be caught in the middle of a ride (or a fall): grab it off the rocket / plane, and wherever you
 //   let go it sits down dizzy, stars round the head.
-// - A scroll that starts after a pause of 2 seconds or more gets an action: mostly a ride (Candy on a rocket,
+// - A scroll that starts after a short pause (under a second) gets an action: mostly a ride (Candy on a rocket,
 //   Mari on a paper plane), sometimes a run across the screen, now and then (going down) a fall that ends
-//   dizzy with stars round the head. Scrolling again soon after only gets a casual glance up or down.
+//   dizzy with stars round the head. Scrolling again sooner still gets one most times once the last action
+//   is a few seconds old; otherwise a casual glance up or down.
 // - When the page stops near a heading or a picture, it jumps up and sits on it, legs swinging
 //   (the first time always, after that most times).
 // - Jumping with the menu: a nearby section gets a jump (and it stays out), further down mostly a ride,
@@ -90,8 +91,12 @@ const RIDES = {
   mari: [PLANE],
 }
 const ridesFor = (who) => RIDES[who] || RIDES.mari
-// a scroll that starts after a pause this long (ms) gets an action; sooner, only a glance
-const ACTION_GAP = 2000
+// a scroll that starts after a pause this long (ms) gets an action
+const ACTION_GAP = 900
+// sooner than that, a swipe still gets one (most times) when the last action began this long ago (ms):
+// smooth scrolling covers the page in a few short swipes, and each should be able to start something
+const ACTION_REST = 2600
+const ACTION_CHANCE = 0.75
 // sitting on a heading / picture: how high the body sits inside its canvas (model units)
 const PERCH_ELEV = 0.24
 const SEAT_DROP = 0.06 // sit a touch into the ledge so there is no gap
@@ -400,6 +405,7 @@ export default function Buddy({ who = 'mari', messages }) {
       st.perch = null
       st.dizzy = false
       st.lastKind = kind
+      st.lastActAt = performance.now()
       st.t = 0
       if (kind === 'run') {
         // across the bottom of the screen (now and then a bit higher), with a jump half way
@@ -663,6 +669,7 @@ export default function Buddy({ who = 'mari', messages }) {
       if (now - st.lastScrollAt > 500 || Math.sign(dy) !== st.scrollDir) {
         // a new stretch of scrolling: after a pause it gets an action, soon after the last one only a glance
         if (now - st.lastScrollAt >= ACTION_GAP) st.wantAction = true
+        else if (now - (st.lastActAt || 0) > ACTION_REST && Math.random() < ACTION_CHANCE) st.wantAction = true
         else {
           st.glanceUntil = now + 1100
           st.glanceStart = now
