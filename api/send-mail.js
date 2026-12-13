@@ -6,7 +6,7 @@ import nodemailer from 'nodemailer';
 //   MAIL_PASS  a Gmail *App Password* for that account (not the normal password)
 //   MAIL_TO    where the messages should arrive
 const DEFAULT_USER = 'cxndy.mee@gmail.com';
-const DEFAULT_TO = 'subashinioffcl@gmail.com';
+const DEFAULT_TO = 'subashini@candrix.org';
 
 const escapeHtml = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

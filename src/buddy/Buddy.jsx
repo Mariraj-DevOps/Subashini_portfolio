@@ -64,7 +64,7 @@ const sitDizzyPose = (t) => {
   return o
 }
 
-const COMPANY_URL = 'https://candrix-pvt-ltd.onrender.com/'
+const COMPANY_URL = 'https://www.candrix.org/'
 // what each character rides on a long scroll, and how it sits on it (one is picked each time)
 const PLANE = {
   url: '/models/plane.glb',

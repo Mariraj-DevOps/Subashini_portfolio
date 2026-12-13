@@ -9,12 +9,12 @@ import bpHome from '../assets/candrix/desktop-home-dashboard-800.webp';
 import bpStock from '../assets/candrix/desktop-materials-stock-800.webp';
 import bpAi from '../assets/candrix/desktop-ai-assistant-800.webp';
 
-export const CANDRIX_URL = 'https://candrix-pvt-ltd.onrender.com';
+export const CANDRIX_URL = 'https://www.candrix.org';
 // the other founder, and the picture of our two characters together (Mari and Candy)
 export const COFOUNDER = {
   name: 'Mariraj M',
   role: 'Co-Founder & COO, Candrix',
-  url: 'https://mariraj-portfolio-dev.vercel.app/',
+  url: 'https://mariraj.candrix.org/',
   portfolioLabel: 'See his portfolio',
 };
 export const FOUNDERS_PICTURE = '/founders-couple.webp';

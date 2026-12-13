@@ -45,8 +45,8 @@ const Footer: React.FC<{ onNavigate: (id: string) => void }> = ({ onNavigate }) 
           <p className="eyebrow">Reach me</p>
           <ul className="mt-5 space-y-3 text-mist/90">
             <li>
-              <a href="mailto:subashinioffcl@gmail.com" className="inline-flex items-center gap-3 transition-colors hover:text-[#e2c9a2]">
-                <Mail className="h-4 w-4 text-[#cba97c]" /> subashinioffcl@gmail.com
+              <a href="mailto:subashini@candrix.org" className="inline-flex items-center gap-3 transition-colors hover:text-[#e2c9a2]">
+                <Mail className="h-4 w-4 text-[#cba97c]" /> subashini@candrix.org
               </a>
             </li>
             <li>
