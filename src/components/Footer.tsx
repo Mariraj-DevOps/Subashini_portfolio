@@ -75,7 +75,7 @@ const Footer: React.FC<{ onNavigate: (id: string) => void }> = ({ onNavigate }) 
         <p>&copy; {new Date().getFullYear()} Gnana Subashini R. All rights reserved.</p>
         <a href={CANDRIX_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 opacity-90 transition-opacity hover:opacity-100">
           <span className="uppercase tracking-[0.24em]">A part of</span>
-          <img src="/brand/candrix-wordmark-gold.svg" alt="Candrix" className="h-4 w-auto" loading="lazy" />
+          <img src="/brand/candrix-wordmark-reversed.svg" alt="Candrix" className="h-4 w-auto" loading="lazy" />
         </a>
       </div>
     </div>
