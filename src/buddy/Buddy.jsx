@@ -92,11 +92,12 @@ const RIDES = {
 }
 const ridesFor = (who) => RIDES[who] || RIDES.mari
 // a scroll that starts after a pause this long (ms) gets an action
-const ACTION_GAP = 900
+const ACTION_GAP = 2500
 // sooner than that, a swipe still gets one (most times) when the last action began this long ago (ms):
 // smooth scrolling covers the page in a few short swipes, and each should be able to start something
-const ACTION_REST = 2600
-const ACTION_CHANCE = 0.75
+// kept calm: at most one big action (ride, run, fall, hop) in this long, and only now and then
+const ACTION_REST = 14000
+const ACTION_CHANCE = 0.3
 // sitting on a heading / picture: how high the body sits inside its canvas (model units)
 const PERCH_ELEV = 0.24
 const SEAT_DROP = 0.06 // sit a touch into the ledge so there is no gap
@@ -340,7 +341,7 @@ export default function Buddy({ who = 'mari', messages }) {
     const hideAfter = (seconds) => {
       st.mode = 'hidden'
       st.t = 0
-      st.wait = seconds
+      st.wait = seconds * 1.8 // a longer rest before it peeks out again
       st.poked = false
       st.act = null
       st.rideOn = false
@@ -447,7 +448,7 @@ export default function Buddy({ who = 'mari', messages }) {
         a.up = dir <= 0
         st.moveDir = a.dir
         st.lastRide = performance.now()
-        a.dur = 2.4
+        a.dur = 3.4
         const low = vh * 0.78 - H / 2
         const high = vh * 0.1 - H / 2
         a.y0 = a.up ? low : high
@@ -691,6 +692,7 @@ export default function Buddy({ who = 'mari', messages }) {
     const onNav = (e) => {
       const el = document.getElementById(e.detail)
       if (!el || REDUCED) return
+      if (performance.now() - (st.lastActAt || 0) < ACTION_REST) return // still resting from the last one
       if (st.mode === 'drag' || st.mode === 'sit' || st.mode === 'sitDizzy' || st.mode === 'ask') return
       const vh = window.innerHeight
       const dy = el.getBoundingClientRect().top
@@ -755,6 +757,22 @@ export default function Buddy({ who = 'mari', messages }) {
       tourGo()
     }
     window.addEventListener('buddy-tour', onTour)
+    // "Show me around" was pressed while the helper was switched off: it was just switched back on for it
+    let tourLater = 0
+    if (window.__buddyTourPending) {
+      window.__buddyTourPending = false
+      tourLater = window.setTimeout(onTour, 1200)
+    }
+    // switched off: stop whatever it is doing and walk back off the edge
+    const onHide = () => {
+      st.tour = null
+      st.wantAction = false
+      st.stopHandled = true
+      if (st.mode === 'hidden') return
+      if (st.mode === 'perch') leavePerch()
+      else goHome(4.4, pick(messages.bye))
+    }
+    window.addEventListener('buddy-hide', onHide)
 
     const step = (now) => {
       raf = requestAnimationFrame(step)
@@ -782,7 +800,7 @@ export default function Buddy({ who = 'mari', messages }) {
       const quiet = now - st.lastScrollAt > 700
       const quietFor = (now - st.lastActivity) / 1000 // seconds with no scrolling or touching
       // a scroll after a pause: one action (once the direction is clear)
-      const ready = idle() && !REDUCED && now > 4000 && now >= st.nextActAt
+      const ready = idle() && !REDUCED && now > 4000 && now >= st.nextActAt && now - (st.lastActAt || 0) > ACTION_REST
       if (st.wantAction && now - st.burstStart > 90) {
         st.wantAction = false
         if (ready && Math.abs(st.burst) > 8) startAction(actionFor(st.scrollDir))
@@ -791,7 +809,7 @@ export default function Buddy({ who = 'mari', messages }) {
       if (!st.stopHandled && !st.tour && now - st.lastScrollAt > 1100 && now > st.navUntil) {
         if (st.mode === 'hidden' || st.mode === 'peek' || st.mode === 'stand') {
           st.stopHandled = true
-          if (!REDUCED && now > 3500 && (!st.perchCount || Math.random() < 0.85)) {
+          if (!REDUCED && now > 3500 && (!st.perchCount || Math.random() < 0.35)) {
             const p = findPerch()
             if (p) startPerch(p)
           }
@@ -843,7 +861,7 @@ export default function Buddy({ who = 'mari', messages }) {
           if (Math.random() < 0.4) st.side = st.side === 'right' ? 'left' : 'right'
           const m = messages.sections?.[sec]
           startPeek(m?.say, m?.emotion)
-        } else if (quietFor > 8 && !st.idleStood && st.t > 1 && !REDUCED && !document.hidden) {
+        } else if (quietFor > 20 && !st.idleStood && st.t > 1 && !REDUCED && !document.hidden) {
           // nothing happening: step out and stand beside the edge for a while
           st.idleStood = true
           st.idleStand = true
@@ -894,7 +912,7 @@ export default function Buddy({ who = 'mari', messages }) {
         if (st.emotion === 'laugh' && st.emotionT > 2.2) st.emotion = 'calm'
         if (st.emotion === 'wave' && st.emotionT > 2) st.emotion = 'calm'
         if (st.t > 2.6 && st.emotion === 'calm') say('')
-        if (quietFor > 15 && now - st.askedAt > 60000 && !REDUCED && !document.hidden) {
+        if (quietFor > 40 && now - st.askedAt > 90000 && !REDUCED && !document.hidden) {
           // left alone long enough: walk to the middle and ask
           st.mode = 'toCenter'
           st.t = 0
@@ -1008,7 +1026,7 @@ export default function Buddy({ who = 'mari', messages }) {
         }
       } else if (st.mode === 'run') {
         walking = 1
-        const speed = 4.6 * ppu
+        const speed = 3.4 * ppu
         st.x += st.moveDir * speed * dt
         st.phase += (speed * dt * Math.PI) / (0.26 * ppu)
         if (st.t > 1.4) say('')
@@ -1251,6 +1269,8 @@ export default function Buddy({ who = 'mari', messages }) {
       window.removeEventListener('buddy-scroll', onScroll)
       window.removeEventListener('buddy-nav', onNav)
       window.removeEventListener('buddy-tour', onTour)
+      window.removeEventListener('buddy-hide', onHide)
+      window.clearTimeout(tourLater)
     }
   }, [messages, who])
 

@@ -26,7 +26,7 @@ if (typeof window !== 'undefined') {
 }
 
 // the little 3D helper (Candy) is loaded after the page itself
-const Buddy = lazy(() => import('./buddy/Buddy'));
+const Buddy = lazy(() => import('./buddy/BuddyHost')); // the helper and its on/off switch
 
 function App() {
   const [showSplash, setShowSplash] = useState(true);
