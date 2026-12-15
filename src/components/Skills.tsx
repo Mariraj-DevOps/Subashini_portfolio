@@ -321,10 +321,6 @@ const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: s
         </div>
         </div>
 
-        <p className="mt-16 md:mt-20 max-w-3xl text-sm text-haze leading-relaxed border-t border-white/10 pt-6">
-          <span className="text-star">Hands-on with </span>
-          React, Node.js, PostgreSQL, Python, Power BI and Tableau. I still write code and read the data on our own projects.
-        </p>
       </div>
     </div>
   );

@@ -274,7 +274,7 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
     {
       title: "Expertise",
       description:
-        "Technology strategy, software and data, and hands-on delivery of smart rooms and networks.",
+        "Technology strategy, software and data, and end-to-end delivery of smart rooms and networks.",
     },
     {
       title: "How I lead",
