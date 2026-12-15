@@ -28,9 +28,15 @@ if (typeof window !== 'undefined') {
 // the little 3D helper (Candy) is loaded after the page itself
 const Buddy = lazy(() => import('./buddy/BuddyHost')); // the helper and its on/off switch
 
+// search engines and link previews get the page itself at once, without the opening animation
+// (same content as visitors see, so their snapshot always has the photos and text)
+const IS_CRAWLER =
+  typeof navigator !== 'undefined' &&
+  /googlebot|google-inspectiontool|storebot-google|googleother|bingbot|duckduckbot|yandex|baiduspider|applebot|slurp|facebookexternalhit|linkedinbot|twitterbot|whatsapp|crawler|spider/i.test(navigator.userAgent);
+
 function App() {
-  const [showSplash, setShowSplash] = useState(true);
-  const [splashLayer, setSplashLayer] = useState(true);
+  const [showSplash, setShowSplash] = useState(!IS_CRAWLER);
+  const [splashLayer, setSplashLayer] = useState(!IS_CRAWLER);
   const [contentVisible, setContentVisible] = useState(false);
   const [currentSection, setCurrentSection] = useState('hero');
   const isProgrammaticScrollRef = useRef(false);
