@@ -6,13 +6,18 @@ import {
   Server, Cable, Cloud, Wifi, Lightbulb, LifeBuoy,
   type LucideIcon,
 } from 'lucide-react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import RevealHeading from './RevealHeading';
+import { getLenis } from '../utils/smoothScroll';
 import { useBlurReveal } from '../hooks/useBlurReveal';
 
 /**
  * Services as four tall panels side by side. The open one is wide and lists its services; the
  * others stay narrow with their number and name standing on their side. They take turns on their
  * own while the section is on screen, until the visitor points at or taps one.
+ * On wide screens the panels stay pinned while the page scrolls, and each step of the scroll
+ * opens the next panel; after the last one the page carries on.
  * On phones the panels stack, and the open one unfolds under its name.
  */
 
@@ -116,6 +121,9 @@ const ServiceList: React.FC<{ p: Practice; open: boolean }> = ({ p, open }) => (
 const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: string) => void; locomotiveScroll?: any }> = () => {
   const titleRef = useRef<HTMLDivElement>(null);
   const panelsRef = useRef<HTMLDivElement>(null);
+  const pinRef = useRef<HTMLDivElement>(null);
+  const stRef = useRef<ScrollTrigger | null>(null);
+  const [scrollDriven, setScrollDriven] = useState(false);
   const [open, setOpen] = useState(0);
   const [auto, setAuto] = useState(true); // taking turns, until the visitor chooses
   const [inView, setInView] = useState(false);
@@ -133,7 +141,38 @@ const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: s
   const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // phones: only when tapped (an opening card would move the page while someone reads)
   const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
-  const turning = auto && inView && !reduced && wide;
+  const turning = auto && inView && !reduced && wide && !scrollDriven;
+
+  // wide screens: pin the panels; scrolling moves through them one by one
+  useEffect(() => {
+    const el = pinRef.current;
+    if (!el) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const mm = gsap.matchMedia();
+    mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
+      const steps = practices.length - 1;
+      const st = ScrollTrigger.create({
+        trigger: el,
+        start: 'center center',
+        end: () => `+=${steps * Math.round(window.innerHeight * 0.55)}`,
+        pin: true,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+        refreshPriority: 1, // measured before the sections below it, which it pushes down
+        onUpdate: (self) => setOpen(Math.min(steps, Math.round(self.progress * steps))),
+      });
+      stRef.current = st;
+      setScrollDriven(true);
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+      return () => {
+        st.kill();
+        stRef.current = null;
+        setScrollDriven(false);
+      };
+    });
+    return () => mm.revert();
+  }, []);
   useEffect(() => {
     if (!turning) return;
     const t = setTimeout(() => setOpen((o) => (o + 1) % practices.length), TURN);
@@ -142,6 +181,15 @@ const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: s
 
   const choose = (i: number) => {
     setAuto(false);
+    const st = stRef.current;
+    if (st) {
+      // scroll to where that panel opens, so the page and the panels stay in step
+      const y = st.start + ((st.end - st.start) * i) / (practices.length - 1);
+      const lenis = getLenis();
+      if (lenis) lenis.scrollTo(y, { duration: 0.8 });
+      else window.scrollTo({ top: y });
+      return;
+    }
     setOpen(i);
   };
 
@@ -157,6 +205,7 @@ const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: s
           </p>
         </div>
 
+        <div ref={pinRef}>
         <div ref={panelsRef}>
           {/* wide screens: panels side by side */}
           <div className="hidden md:flex gap-3 h-[500px]">
@@ -170,8 +219,8 @@ const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: s
                   tabIndex={0}
                   aria-expanded={isOpen}
                   aria-label={p.title}
-                  onMouseEnter={() => choose(i)}
-                  onFocus={() => choose(i)}
+                  onMouseEnter={() => { if (!scrollDriven) choose(i); }}
+                  onFocus={() => { if (!scrollDriven) choose(i); }}
                   onClick={() => choose(i)}
                   className={`svc-panel relative min-w-0 overflow-hidden rounded-[28px] border cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-blush/60 ${isOpen ? 'is-open' : ''}`}
                   style={{
@@ -269,6 +318,7 @@ const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: s
               );
             })}
           </div>
+        </div>
         </div>
 
         <p className="mt-16 md:mt-20 max-w-3xl text-sm text-haze leading-relaxed border-t border-white/10 pt-6">
