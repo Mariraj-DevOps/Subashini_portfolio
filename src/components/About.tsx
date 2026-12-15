@@ -272,9 +272,9 @@ const About: React.FC<AboutProps> = ({ currentSection, setCurrentSection, locomo
         "I run Candrix with Mariraj M, our Co-Founder and COO, who leads operations and engineering.",
     },
     {
-      title: "Background",
+      title: "Expertise",
       description:
-        "Computer Science graduate, with roots in full-stack development, data and analytics.",
+        "Technology strategy, software and data, and hands-on delivery of smart rooms and networks.",
     },
     {
       title: "How I lead",
