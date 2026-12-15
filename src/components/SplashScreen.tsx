@@ -257,6 +257,7 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ onReveal, onComplete }) => 
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
   const glowRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLDivElement>(null);
   const tagRef = useRef<HTMLParagraphElement>(null);
@@ -553,6 +554,7 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ onReveal, onComplete }) => 
       // the sheet is drawn by WebGL from here on
       if (gl && rootRef.current) rootRef.current.style.background = 'transparent';
       tl = gsap.timeline();
+      tl.to(ringRef.current, { opacity: 0, duration: 0.35, ease: 'power2.in' }, 0);
 
       if (!gl) {
         // reduced motion, or no WebGL: the name, then a soft fade
@@ -615,6 +617,9 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ onReveal, onComplete }) => 
       aria-label={`${NAME}, loading`}
     >
       <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
+
+      {/* the same spinner as the HTML loader, until the opening is ready to play */}
+      <div ref={ringRef} aria-hidden="true" className="boot-ring" />
 
       {/* soft light behind the coin */}
       <div

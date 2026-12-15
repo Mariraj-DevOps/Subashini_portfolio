@@ -155,11 +155,28 @@ html, body {
         background-color: #0f0e17;
         background-color: #0f0e17;
       }
+      /* shown the instant the HTML arrives, until the opening takes over */
+      .boot {
+        position: fixed; inset: 0; z-index: 100;
+        background: radial-gradient(75% 75% at 50% 50%, #2b1942 0%, #170e27 45%, #0c0717 100%);
+      }
+      .boot-ring {
+        position: absolute; left: 50%; top: 50%;
+        width: 56px; height: 56px; margin: -28px 0 0 -28px;
+        border-radius: 50%;
+        border: 2px solid rgba(226, 201, 162, 0.14);
+        border-top-color: #e2c9a2;
+        border-right-color: rgba(244, 166, 198, 0.7);
+        box-shadow: 0 0 24px rgba(226, 201, 162, 0.12);
+        animation: boot-spin 0.9s linear infinite;
+      }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .boot-ring { animation-duration: 2.4s; } }
     </style>
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot" role="status" aria-label="Loading"><div class="boot-ring"></div></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
