@@ -566,32 +566,33 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ onReveal, onComplete }) => 
         // the coin comes in from far away, spinning, and settles facing you
         .to(glowRef.current, { opacity: 1, scale: 1, duration: 1.4, ease: 'power2.out' }, 0)
         .to(coin, { z: 0, ry: 0, rx: 0, duration: 1.8, ease: 'power3.out' }, 0.05)
-        .to(barRef.current, { scaleX: 1, duration: 2.5, ease: 'power1.inOut' }, 0.2)
+        .to(barRef.current, { scaleX: 1, duration: 3.1, ease: 'power1.inOut' }, 0.2)
         // her name flips up letter by letter
         .to(letters, { opacity: 1, rotationX: 0, y: 0, duration: 0.8, ease: 'back.out(1.6)', stagger: 0.06 }, 0.95)
         .to(tagRef.current, { opacity: 1, letterSpacing: '0.32em', duration: 1, ease: 'power2.out' }, 1.5)
-        // it turns gently so the light runs across the gold
+        // it turns over to show the Candrix mark, then rocks gently so the light runs across the gold
+        .to(coin, { ry: Math.PI, rx: -0.08, duration: 0.75, ease: 'power2.inOut' }, 2.05)
         .call(() => {
-          float = gsap.to(coin, { ry: 0.42, rx: -0.12, duration: 1.1, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-        }, [], 1.85)
+          float = gsap.to(coin, { ry: Math.PI + 0.32, rx: 0.1, duration: 0.9, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+        }, [], 2.8)
         // the coin spins down into the sheet
-        .call(() => { float?.kill(); }, [], 2.9)
-        .to(barWrapRef.current, { opacity: 0, duration: 0.3 }, 2.9)
-        .to(glowRef.current, { opacity: 0, duration: 0.5 }, 2.9)
-        .to(coin, { ry: `+=${Math.PI * 3}`, z: -0.55, s: 0, duration: 0.7, ease: 'power3.in' }, 2.9)
+        .call(() => { float?.kill(); }, [], 3.5)
+        .to(barWrapRef.current, { opacity: 0, duration: 0.3 }, 3.5)
+        .to(glowRef.current, { opacity: 0, duration: 0.5 }, 3.5)
+        .to(coin, { ry: `+=${Math.PI * 3}`, z: -0.55, s: 0, duration: 0.7, ease: 'power3.in' }, 3.5)
         // her name is printed onto the sheet, the page is mounted behind it, and the sheet crumples
         .call(() => {
           gl.bake();
           gsap.set([nameRef.current, tagRef.current], { opacity: 0 });
           reveal();
-        }, [], 3.55)
-        .set(rootRef.current, { pointerEvents: 'none' }, 3.6)
-        .to(sheet, { t: 1, duration: 1.25, ease: 'power2.inOut' }, 3.6)
-        .to(sheet, { rz: 0.9, rx: 0.5, duration: 1.25, ease: 'power2.in' }, 3.6)
+        }, [], 4.15)
+        .set(rootRef.current, { pointerEvents: 'none' }, 4.2)
+        .to(sheet, { t: 1, duration: 1.25, ease: 'power2.inOut' }, 4.2)
+        .to(sheet, { rz: 0.9, rx: 0.5, duration: 1.25, ease: 'power2.in' }, 4.2)
         // the ball spins away and fades
-        .to(sheet, { s: 0, rz: '+=2.6', ry: '+=1.8', duration: 0.6, ease: 'power3.in' }, 4.7)
-        .to(sheet, { alpha: 0, duration: 0.4, ease: 'power1.in' }, 4.9)
-        .call(done, [], 5.35);
+        .to(sheet, { s: 0, rz: '+=2.6', ry: '+=1.8', duration: 0.6, ease: 'power3.in' }, 5.3)
+        .to(sheet, { alpha: 0, duration: 0.4, ease: 'power1.in' }, 5.5)
+        .call(done, [], 5.95);
     });
 
     return () => {
