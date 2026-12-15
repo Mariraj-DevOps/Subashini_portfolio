@@ -154,7 +154,7 @@ const Skills: React.FC<{ currentSection: string; setCurrentSection?: (section: s
       const st = ScrollTrigger.create({
         trigger: el,
         start: 'center center',
-        end: () => `+=${steps * Math.round(window.innerHeight * 0.55)}`,
+        end: () => `+=${steps * Math.round(window.innerHeight * 0.25)}`,
         pin: true,
         anticipatePin: 1,
         invalidateOnRefresh: true,
