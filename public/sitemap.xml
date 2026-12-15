@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://subashini.candrix.org/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>1.0</priority></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url><loc>https://subashini.candrix.org/</loc><lastmod>2026-12-15</lastmod><changefreq>monthly</changefreq><priority>1.0</priority>
+    <image:image><image:loc>https://www.candrix.org/images/team/ceo-royal.webp</image:loc></image:image>
+    <image:image><image:loc>https://www.candrix.org/images/project/ceo-podium.webp</image:loc></image:image>
+    <image:image><image:loc>https://www.candrix.org/images/project/ceo-in-hall.webp</image:loc></image:image>
+    <image:image><image:loc>https://www.candrix.org/images/project/hall-front.webp</image:loc></image:image>
+    <image:image><image:loc>https://www.candrix.org/images/project/hall-main-screen.webp</image:loc></image:image>
+  </url>
 </urlset>

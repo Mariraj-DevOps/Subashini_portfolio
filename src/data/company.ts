@@ -2,6 +2,8 @@
 import hallMain from '../assets/candrix/hall-main-screen-800.webp';
 import hallSeats from '../assets/candrix/hall-seats-displays-800.webp';
 import hallFront from '../assets/candrix/hall-front-800.webp';
+import ceoPodium from '../assets/candrix/ceo-podium-800.webp';
+import ceoInHall from '../assets/candrix/ceo-in-hall-800.webp';
 import erpDash from '../assets/candrix/desktop-dashboard-800.webp';
 import erpGps from '../assets/candrix/desktop-gps-attendance-800.webp';
 import erpDaily from '../assets/candrix/desktop-daily-attendance-800.webp';
@@ -57,7 +59,7 @@ export const COMPANY_PROJECTS: CompanyProject[] = [
       built: 'A retractable microphone and display at every seat, ceiling speakers with echo cancellation, an auto-tracking camera, AV over IP and one iPad that runs the whole room.',
       result: 'Handed over 30 days after we walked into an empty hall. Every seat is equal, remote people hear clearly, and staff run it with one touch.',
     },
-    images: [hallMain, hallSeats, hallFront],
+    images: [hallMain, hallSeats, hallFront, ceoPodium, ceoInHall],
     link: `${CANDRIX_URL}/work/voc-port-conference-hall`,
   },
   {
