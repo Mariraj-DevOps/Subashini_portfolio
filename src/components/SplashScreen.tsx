@@ -19,6 +19,7 @@ interface SplashScreenProps {
 const NAME = 'Subashini';
 const NAME_FONT = "'Dancing Script Local', 'Dancing Script', cursive";
 const FONT_TIMEOUT_MS = 1200;
+const GL_TIMEOUT_MS = 2500;
 const BG = ['#2b1942', '#170e27', '#0c0717'];
 const CSS_BG = `radial-gradient(75% 75% at 50% 50%, ${BG[0]} 0%, ${BG[1]} 45%, ${BG[2]} 100%)`;
 
@@ -541,11 +542,13 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ onReveal, onComplete }) => 
     };
 
     // fonts first: the coin's S is drawn with them
-    waitForFonts().then(setupGL).then((gl) => {
-      if (cancelled) {
-        gl?.dispose();
-        return;
-      }
+    // on a slow connection, don't keep the visitor waiting for the 3D: use the plain opening instead
+    let late = false;
+    const glReady = waitForFonts().then(setupGL);
+    const slow = new Promise<null>((resolve) => setTimeout(() => { late = true; resolve(null); }, GL_TIMEOUT_MS));
+    glReady.then((gl) => { if (late || cancelled) gl?.dispose(); });
+    Promise.race([glReady, slow]).then((gl) => {
+      if (cancelled) return;
       cleanupGL = gl ? gl.dispose : null;
       // the sheet is drawn by WebGL from here on
       if (gl && rootRef.current) rootRef.current.style.background = 'transparent';
