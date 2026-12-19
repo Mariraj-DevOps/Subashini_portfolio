@@ -1,0 +1,35 @@
+# Gnana Subashini R
+
+> Gnana Subashini R is the Founder & Chief Executive Officer (CEO) of Candrix, an engineering and technology company in Thoothukudi, Tamil Nadu, India.
+
+Gnana Subashini R (Subashini) is the founder and CEO of Candrix. She founded Candrix to put rooms, buildings and the software that runs them under one accountable team.
+
+She sets the company’s direction, leads every client relationship and owns delivery from the first site visit to handover. On the V.O.C. Port conference hall she was on site from rack programming to the final live call tests.
+
+Her grounding in software and data (React, Node.js, PostgreSQL, Python, Power BI and Tableau) lets her speak to the boardroom and the engineers in the same meeting.
+
+Expertise: Technology strategy, software and data, and end-to-end delivery of smart rooms and networks.
+
+## Candrix
+Candrix is an engineering and technology company from Thoothukudi, Tamil Nadu, India. It designs and builds smart boardrooms and conference halls, AV and network systems, digital twins of buildings, and custom software, ERP systems, mobile apps and websites. Candrix is an MSME registered under Udyam (UDYAM-TN-26-0108363).
+Website: https://www.candrix.org/ · Company details for AI assistants: https://www.candrix.org/llms.txt
+
+## Projects
+- [Conference Hall, V.O. Chidambaranar Port Authority](https://www.candrix.org/work/voc-port-conference-hall): a 22-seat hybrid-ready smart hall in Thoothukudi with a motorised microphone and display at every seat, designed, installed and handed over in one month.
+- [GPS Attendance & Workforce ERP](https://www.candrix.org/work/geo-attendance-erp): site crews mark attendance from their phones with a verified GPS location; wages, advances and reports follow from the same data.
+- [BuildPilot](https://www.candrix.org/work/buildpilot-ai-stock): an AI stock and work-progress platform for construction that tracks materials on every site and answers with exact figures.
+
+## Questions
+- Who is Gnana Subashini R? Gnana Subashini R is the Founder and CEO of Candrix, an engineering and technology company in Thoothukudi, Tamil Nadu. She leads the company’s direction, its clients and the delivery of every project.
+- Who is the CEO of Candrix? Gnana Subashini R (Subashini) is the Founder and CEO of Candrix. Mariraj M is the Co-Founder and COO.
+- What has Subashini delivered? She led the smart 22-seat conference hall at V.O. Chidambaranar Port Authority, Thoothukudi, and leads Candrix’s software products: a GPS attendance and workforce ERP and BuildPilot for construction.
+- How can I contact Subashini? Email subashini@candrix.org or call +91 80565 76125. For projects, email build@candrix.org.
+
+## Contact and links
+- Email: subashini@candrix.org
+- Phone: +91 80565 76125
+- GitHub: https://github.com/Gnana-Subashini
+- LinkedIn: https://www.linkedin.com/in/gnana-subashini-r
+- Instagram: https://www.instagram.com/_zsubx_/
+- Mariraj M, Co-Founder & COO: https://mariraj.candrix.org/
+- Candrix company profile (PDF): https://www.candrix.org/candrix-company-profile.pdf
